@@ -1,5 +1,6 @@
 import {normalizePlayerControlStyle, PlayerControlStyle} from '../player/controlStyle';
 import {mainStorage} from './StorageService';
+import {getBrandAccent} from '../../gamma/brand';
 import {SettingsKeys} from './settingsKeys';
 import {normalizePlayerControlLayout, PlayerControlLayout, PlayerControlId, PLAYER_CONTROL_IDS} from '../player/controlLayout';
 import {
@@ -155,7 +156,8 @@ export class SettingsStorage {
 
   // Theme settings
   getPrimaryColor(): string {
-    return mainStorage.getString(SettingsKeys.PRIMARY_COLOR) || '#FFFFFF';
+    // GammaTV: the brand accent is the default theme color.
+    return mainStorage.getString(SettingsKeys.PRIMARY_COLOR) || getBrandAccent();
   }
 
   setPrimaryColor(color: string): void {

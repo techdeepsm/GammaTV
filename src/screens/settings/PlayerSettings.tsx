@@ -20,6 +20,8 @@ import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
 import SettingsSliderRow from '../../components/ui/SettingsSliderRow';
 import SettingsRow from '../../components/ui/SettingsRow';
 import BufferPreference from './components/BufferPreference';
+import GammaPlayerSettingsSection from '../../gamma/GammaPlayerSettingsSection';
+import {getAppName} from '../../gamma/brand';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'PlayerSettings'>;
 export default function PlayerSettings({navigation}: Props) {
@@ -155,6 +157,8 @@ export default function PlayerSettings({navigation}: Props) {
                 icon="subtitles-outline" divider={false} onPress={() => navigation.navigate('SubTitlesPreferences')} />
             )}
           </SettingsSection>
+          {/* GammaTV: preferred languages, auto-skip and player clock. */}
+          <GammaPlayerSettingsSection />
           <SettingsSection title="Control appearance">
             {getPlayerControlStyleRows({value: controlStyle, color: colors.primary,
               onChange: next => {settingsStorage.setPlayerControlStyle(next); setControlStyle(next);},
@@ -164,7 +168,7 @@ export default function PlayerSettings({navigation}: Props) {
             {supportsVideoIntents && (
               <SettingsSwitchRow
                 title="Open videos from other apps"
-                description="Show Vega in Android’s Open with and video sharing options"
+                description={`Show ${getAppName()} in Android’s Open with and video sharing options`}
                 value={openVideosFromOtherApps}
                 onValueChange={async next => {
                   if (updatingVideoIntents.current) return;

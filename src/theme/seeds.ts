@@ -1,3 +1,4 @@
+import {getAppName, getBrandAccent} from '../gamma/brand';
 import type {ThemeScheme} from './backgrounds';
 
 export type SeedOption = {
@@ -381,6 +382,8 @@ export const LEGACY_NEUTRAL_SURFACE_ROLES = {
  * full Material 3 palette, so every option yields usable contrast in both modes.
  */
 export const M3_SEEDS: SeedOption[] = [
+  // GammaTV brand accent first.
+  {name: getAppName(), color: getBrandAccent()},
   {name: 'White', color: DEFAULT_SEED},
   {name: 'Tomato', color: '#FF6347'},
   {name: 'Gray', color: '#9E9E9E'},

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const {version: appVersion} = require('./package.json');
+const brand = require('./gamma.config');
 
 const androidGoogleServicesFile = './google-services.json';
 const iosGoogleServicesFile = './GoogleService-Info.plist';
@@ -18,20 +19,28 @@ const proxyApiUrl =
   process.env.META_PROXY_URL ||
   '';
 
+// GammaTV build number: the GitHub Actions run number, or 0 for a local build.
+const GAMMA_BUILD = Number.parseInt(
+  process.env.GAMMA_BUILD_NUMBER || process.env.GITHUB_RUN_NUMBER || '0',
+  10,
+) || 0;
+const UPSTREAM_VERSION_CODE = 226;
+
 module.exports = () => {
   const IS_PLAYSTORE = process.env.APP_VARIANT === 'playstore';
   const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
   const HAS_FIREBASE =
     !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
-  const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app' : 'com.vega';
-  const APP_SCHEME = IS_PLAYSTORE ? 'vegaapp' : 'com.vega';
+  // GammaTV: own package and scheme so it installs next to Vega.
+  const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app' : brand.androidPackage;
+  const APP_SCHEME = IS_PLAYSTORE ? 'vegaapp' : brand.scheme;
   const plugins = [
     './plugins/with-custom-native-modules.js',
     './plugins/with-ios-port.js',
       [
         'expo-camera',
         {
-          cameraPermission: 'Allow Vega to scan receiver QR codes.',
+          cameraPermission: `Allow ${brand.appName} to scan receiver QR codes.`,
           recordAudioAndroid: false,
         },
       ],
@@ -147,9 +156,9 @@ module.exports = () => {
   ];
   return {
     expo: {
-      name: 'Vega',
+      name: brand.appName,
       scheme: [APP_SCHEME, 'vega-cast', 'vega'],
-      displayName: 'Vega',
+      displayName: brand.appName,
       jsEngine: 'hermes',
       newArchEnabled: true,
       autolinking: {exclude: ['expo-splash-screen']},
@@ -157,10 +166,15 @@ module.exports = () => {
       slug: 'vega',
       version: process.env.VEGA_NIGHTLY_DATE
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
-        : appVersion,
+        : GAMMA_BUILD
+          ? `${appVersion}-gamma.${GAMMA_BUILD}`
+          : appVersion,
       runtimeVersion: '5.6.1-native.1',
       updates: {
-        enabled: true,
+        // GammaTV: off. Vega's over-the-air updates would replace GammaTV's
+        // JavaScript with upstream Vega and undo every customization.
+        // Updates come from your own GitHub Releases instead.
+        enabled: false,
         url: process.env.EXPO_PUBLIC_OTA_URL || 'https://ota.vega-app.in/api/ota/manifest',
         checkAutomatically: 'NEVER',
         fallbackToCacheTimeout: 0,
@@ -182,7 +196,9 @@ module.exports = () => {
           ? {googleServicesFile: androidGoogleServicesFile}
           : {}),
         package: PACKAGE_NAME,
-        versionCode: 226,
+        // GammaTV: each CI build gets a higher code so Android installs it as
+        // an update. Upstream's code stays in the leading digits.
+        versionCode: UPSTREAM_VERSION_CODE * 10000 + (GAMMA_BUILD % 10000),
         permissions: [
           'FOREGROUND_SERVICE',
           'FOREGROUND_SERVICE_DATA_SYNC',
@@ -218,7 +234,7 @@ module.exports = () => {
         allowBackup: true,
         adaptiveIcon: {
           foregroundImage: './assets/adaptive_icon.png',
-          backgroundColor: '#000000',
+          backgroundColor: brand.iconBackground,
         },
         launchMode: 'singleTask',
         supportsPictureInPicture: true,
@@ -253,6 +269,9 @@ module.exports = () => {
           ? 'playstore'
           : process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'standalone',
         isTV: IS_TV,
+        gammaAppName: brand.appName,
+        gammaAccent: brand.accent,
+        gammaUpdateRepo: brand.updateRepo,
         tmdbApiKey,
         proxyApiUrl,
         buildCommitSha: process.env.GITHUB_SHA || '',

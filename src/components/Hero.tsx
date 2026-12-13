@@ -71,6 +71,7 @@ import {TVFocusable, TVFocusGuide} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 
 import HomeProviderSearch from './HomeProviderSearch';
+import useGammaHomeStore, {cinematicHeroHeight} from '../gamma/homePreferencesStore';
 
 interface HeroProps {
   externalControls?: boolean;
@@ -415,6 +416,10 @@ const Hero = memo(
     // to blurred.
     const {ready: artworkReady, posterLike, aspectRatio} = useArtworkShape(imageUri);
     const {width: viewportWidth, height: viewportHeight} = useWindowDimensions();
+    // GammaTV: on TV the hero can be a tall, left-aligned "cinematic" banner.
+    const heroStyle = useGammaHomeStore(state => state.heroStyle);
+    const cinematic = isTV && heroStyle === 'cinematic';
+    const heroHeight = cinematic ? cinematicHeroHeight(viewportHeight) : HERO_HEIGHT;
     const backgroundStyle = useThemeStore(state => state.backgroundStyle);
     // The title block waits for the same measurement, so it appears once at
     // its final size instead of shrinking when poster mode kicks in.
@@ -423,15 +428,17 @@ const Hero = memo(
     // It is left out when that space is too small to show it well.
     const [contentHeight, setContentHeight] = useState(0);
     // Poster mode also uses a smaller logo and title to leave it more room.
-    const posterTop = insets.top + 8;
-    const posterBottom = HERO_CONTENT_BOTTOM + contentHeight + 10;
-    const posterSize = fitArtworkSize(aspectRatio ?? 2 / 3, viewportWidth - 48,
-      Math.max(0, HERO_HEIGHT - posterTop - posterBottom));
+    // Cinematic: the poster stands on the right, beside the text block.
+    const posterTop = insets.top + (cinematic ? 40 : 8);
+    const posterBottom = cinematic ? 56 : HERO_CONTENT_BOTTOM + contentHeight + 10;
+    const posterSize = fitArtworkSize(aspectRatio ?? 2 / 3,
+      cinematic ? viewportWidth * 0.36 : viewportWidth - 48,
+      Math.max(0, heroHeight - posterTop - posterBottom));
     const showPoster =
       posterLike &&
       failedImageUri !== imageUri &&
       contentHeight > 0 &&
-      HERO_HEIGHT - posterTop - posterBottom >= MIN_POSTER_HEIGHT;
+      heroHeight - posterTop - posterBottom >= MIN_POSTER_HEIGHT;
 
     useEffect(() => {
       setSearchButtonColor(IMAGE_COLOR_FALLBACK);
@@ -492,7 +499,7 @@ const Hero = memo(
     // including gradient presets, in both light and dark mode.
     const themeBackground = resolveThemeBackground(backgroundStyle, isLight ? 'light' : 'dark');
     const fadeColor = themeBackground.gradientColors
-      ? backdropColorAt(themeBackground.gradientColors, HERO_HEIGHT / Math.max(1, viewportHeight))
+      ? backdropColorAt(themeBackground.gradientColors, heroHeight / Math.max(1, viewportHeight))
       : colors.background;
     const gradientColors = isLight
       ? [
@@ -521,7 +528,7 @@ const Hero = memo(
         <View
           style={{
             backgroundColor: fadeColor,
-            height: HERO_HEIGHT,
+            height: heroHeight,
             overflow: 'hidden',
           }}>
           <Animated.View style={[{position: 'absolute', inset: 0}, dragStyle]}>
@@ -561,6 +568,17 @@ const Hero = memo(
             locations={gradientLocations}
             style={{position: 'absolute', inset: 0}}
           />
+          {cinematic ? (
+            // Darkens the left side so the title and synopsis stay readable.
+            <LinearGradient
+              pointerEvents="none"
+              start={{x: 0, y: 0}}
+              end={{x: 1, y: 0}}
+              colors={['rgba(0,0,0,0.88)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']}
+              locations={[0, 0.42, 0.78]}
+              style={{position: 'absolute', inset: 0}}
+            />
+          ) : null}
           {showPoster ? (
             // The sharp poster sits over its blurred copy, between the top
             // buttons and the title block, never behind the text.
@@ -571,9 +589,9 @@ const Hero = memo(
                   alignItems: 'center',
                   justifyContent: 'center',
                   bottom: posterBottom,
-                  left: 0,
+                  left: cinematic ? viewportWidth * 0.58 : 0,
                   position: 'absolute',
-                  right: 0,
+                  right: cinematic ? 48 : 0,
                   top: posterTop,
                 },
                 dragStyle,
@@ -648,7 +666,13 @@ const Hero = memo(
             onLayout={event =>
               setContentHeight(event.nativeEvent.layout.height)
             }
-            style={{
+            style={cinematic ? {
+              alignItems: 'flex-start',
+              bottom: 44,
+              left: 56,
+              position: 'absolute',
+              right: viewportWidth * 0.44,
+            } : {
               alignItems: 'center',
               bottom: HERO_CONTENT_BOTTOM,
               left: 20,
@@ -659,7 +683,7 @@ const Hero = memo(
               <Animated.View
                 key={hero?.link || 'empty'}
                 entering={FadeIn.duration(350)}
-                style={{alignItems: 'center', width: '100%'}}>
+                style={{alignItems: cinematic ? 'flex-start' : 'center', width: '100%'}}>
                 {heroData?.logo && !logoFailed ? (
                   <Image
                     source={{uri: heroData.logo}}
@@ -667,41 +691,62 @@ const Hero = memo(
                     resizeMode="contain"
                     resizeMethod="resize"
                     style={
-                      posterLike
-                        ? {height: 60, width: 210}
-                        : {height: 94, width: 280}
+                      cinematic
+                        ? {height: 96, width: 300}
+                        : posterLike
+                          ? {height: 60, width: 210}
+                          : {height: 94, width: 280}
                     }
                   />
                 ) : heroData?.title || hero?.title ? (
                   <AppText
-                    numberOfLines={posterLike ? 1 : 2}
-                    role={posterLike ? 'titleLargeEmphasized' : 'headlineLarge'}
+                    numberOfLines={cinematic ? 2 : posterLike ? 1 : 2}
+                    role={cinematic ? 'displaySmallEmphasized' : posterLike ? 'titleLargeEmphasized' : 'headlineLarge'}
                     style={{
-                      color: isLight ? colors.onBackground : '#FFFFFF',
-                      maxWidth: 300,
-                      textAlign: 'center',
+                      color: isLight && !cinematic ? colors.onBackground : '#FFFFFF',
+                      maxWidth: cinematic ? 620 : 300,
+                      textAlign: cinematic ? 'left' : 'center',
                     }}>
                     {heroData?.title || hero?.title}
                   </AppText>
                 ) : null}
 
-                {genres.length > 0 ? (
+                {genres.length > 0 || (cinematic && heroData?.rating) ? (
                   <View
                     style={{
                       flexDirection: 'row',
                       flexWrap: 'wrap',
                       gap: 8,
-                      justifyContent: 'center',
-                      marginTop: posterLike ? 6 : 10,
+                      justifyContent: cinematic ? 'flex-start' : 'center',
+                      marginTop: cinematic ? 14 : posterLike ? 6 : 10,
                     }}>
+                    {cinematic && heroData?.rating ? (
+                      <View
+                        style={{
+                          alignItems: 'center',
+                          backgroundColor: 'rgba(245, 197, 24, 0.16)',
+                          borderColor: 'rgba(245, 197, 24, 0.6)',
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          flexDirection: 'row',
+                          gap: 4,
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                        }}>
+                        <MaterialCommunityIcons name="star" size={14} color="#F5C518" />
+                        <AppText role="labelMediumEmphasized" style={{color: '#FFFFFF'}}>
+                          {String(heroData.rating).slice(0, 6)}
+                        </AppText>
+                      </View>
+                    ) : null}
                     {genres.map((genre: string) => (
                       <View
                         key={genre}
                         style={{
-                          backgroundColor: isLight
+                          backgroundColor: isLight && !cinematic
                             ? hexToRgba(colors.surfaceContainerHigh, 0.88)
                             : 'rgba(32, 28, 28, 0.82)',
-                          borderColor: isLight
+                          borderColor: isLight && !cinematic
                             ? colors.outlineVariant
                             : 'rgba(255,255,255,0.24)',
                           borderRadius: 12,
@@ -715,12 +760,24 @@ const Hero = memo(
                               ? 'labelSmallEmphasized'
                               : 'labelMediumEmphasized'
                           }
-                          style={{color: isLight ? colors.onSurface : '#FFFFFF'}}>
+                          style={{color: isLight && !cinematic ? colors.onSurface : '#FFFFFF'}}>
                           {genre}
                         </AppText>
                       </View>
                     ))}
                   </View>
+                ) : null}
+                {cinematic && heroData?.synopsis ? (
+                  <AppText
+                    role="bodyLarge"
+                    numberOfLines={3}
+                    style={{
+                      color: 'rgba(255,255,255,0.86)',
+                      marginTop: 14,
+                      maxWidth: 640,
+                    }}>
+                    {heroData.synopsis.trim()}
+                  </AppText>
                 ) : null}
               </Animated.View>
             ) : null}
@@ -730,8 +787,8 @@ const Hero = memo(
                 alignItems: 'center',
                 flexDirection: 'row',
                 gap: 12,
-                justifyContent: 'center',
-                marginTop: posterLike ? 10 : 14,
+                justifyContent: cinematic ? 'flex-start' : 'center',
+                marginTop: cinematic ? 22 : posterLike ? 10 : 14,
                 width: '100%',
               }}>
               {Platform.OS === 'ios' && !isTV ? (
@@ -791,6 +848,17 @@ const Hero = memo(
                   nextFocusUp={topFocusNode}
                 />
               )}
+              {cinematic && readyLinks.length > 1 ? (
+                // TV has no swipe, so the next hero is one button away.
+                <HeroTopButton
+                  filled
+                  icon="chevron-right"
+                  iconColor="#FFFFFF"
+                  label="Next featured title"
+                  onPress={() => step(1)}
+                  nextFocusUp={topFocusNode}
+                />
+              ) : null}
             </View>
           </Animated.View>
           {/* The dots sit below the title block so they never take space from
@@ -800,8 +868,8 @@ const Hero = memo(
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={{
-                alignSelf: 'center',
-                bottom: 9,
+                ...(cinematic ? {left: 56} : {alignSelf: 'center' as const}),
+                bottom: cinematic ? 18 : 9,
                 flexDirection: 'row',
                 gap: 6,
                 position: 'absolute',
@@ -813,10 +881,10 @@ const Hero = memo(
                     style={{
                       backgroundColor:
                         index === activeIndex
-                          ? isLight
+                          ? isLight && !cinematic
                             ? colors.onBackground
                             : '#FFFFFF'
-                          : isLight
+                          : isLight && !cinematic
                             ? 'rgba(0,0,0,0.28)'
                             : 'rgba(255,255,255,0.4)',
                       borderRadius: 3,

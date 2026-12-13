@@ -1,5 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, jest} from '@jest/globals';
 
+// GammaTV: remote files come from the fork recorded at build time.
+jest.mock('../src/gamma/brand', () => ({
+  getRepoCdnFileUrl: (file: string) => `https://cdn.jsdelivr.net/gh/me/gammatv@main/${file}`,
+}));
+
 jest.mock('../src/lib/downloadLocation', () => ({
   getDownloadLocationDisplayValue: () => 'Not selected',
   parseDownloadLocation: () => null,

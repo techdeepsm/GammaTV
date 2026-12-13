@@ -15,6 +15,8 @@ import AppText from './ui/Text';
 import {isTV} from '../lib/tv/constants';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 import {useTVRemote} from '../lib/tv/useTVRemote';
+import useGammaHomeStore from '../gamma/homePreferencesStore';
+import GammaFocusZoom from '../gamma/GammaFocusZoom';
 import {
   useSafeIsNavFocused,
   useTVNavFocusMemory,
@@ -153,6 +155,9 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
       typeof borderRadius === 'number' && borderRadius >= 0 ? borderRadius : 18;
     const activeTag = cornerTag || tag;
     const focusBorderColor = useTVFocusBorderColor();
+    // GammaTV: animated zoom and halo on the focused TV poster.
+    const glowEnabled = useGammaHomeStore(state => isTV && state.focusGlow);
+    const posterBoxWidth = selected ? width - 8 : width;
 
     React.useEffect(() => {
       if (!isNavFocused && isFocused) {
@@ -240,7 +245,9 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                     ? 0.96
                     : activeFocused
                       ? isTV
-                        ? 1.05
+                        ? glowEnabled
+                          ? 1
+                          : 1.05
                         : 1.04
                       : 1,
                 },
@@ -258,7 +265,13 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
           {({focused}: any) => {
             const activeFocused = isTV ? isFocused : focused || isFocused;
             return (
-              <>
+              <GammaFocusZoom
+                enabled={glowEnabled}
+                focused={activeFocused}
+                color={focusBorderColor}
+                posterWidth={posterBoxWidth}
+                posterHeight={posterBoxWidth / activeAspectRatio}
+                radius={activeBorderRadius}>
                 <View
                   style={{
                     backgroundColor: colors.surfaceContainerHigh,
@@ -438,7 +451,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                     {subtitle}
                   </AppText>
                 ) : null}
-              </>
+              </GammaFocusZoom>
             );
           }}
         </PosterTouchable>

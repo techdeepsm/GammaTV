@@ -27,6 +27,7 @@ import SkeletonLoader from './Skeleton';
 import MediaPosterCard, {parseAspectRatio} from './MediaPosterCard';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import {isTV} from '../lib/tv/constants';
+import useGammaHomeStore, {POSTER_SCALE} from '../gamma/homePreferencesStore';
 import {TVFocusable, TVFocusGuide} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 
@@ -61,7 +62,13 @@ const SliderPosterItem = memo(
     onPreviewRelease: (sessionId: number) => void;
   }) => {
     const ratio = parseAspectRatio(item.aspectRatio, 2 / 3);
-    const cardWidth = ratio > 1.2 ? 220 : ratio > 0.85 ? 150 : 124;
+    // GammaTV: poster size setting (Appearance > TV home) scales TV cards.
+    const posterScale = useGammaHomeStore(state =>
+      isTV ? POSTER_SCALE[state.posterSize] : 1,
+    );
+    const cardWidth = Math.round(
+      (ratio > 1.2 ? 220 : ratio > 0.85 ? 150 : 124) * posterScale,
+    );
     const preview = useMemo(
       () => (enableHoldPreview ? resolvePostPreview(item) : null),
       [enableHoldPreview, item],
@@ -146,6 +153,9 @@ const Slider = ({
   );
   const colors = useM3Colors();
   const focusBorderColor = useTVFocusBorderColor();
+  const seeAllScale = useGammaHomeStore(state =>
+    isTV ? POSTER_SCALE[state.posterSize] : 1,
+  );
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const [isSelected, setSelected] = React.useState('');
@@ -420,8 +430,8 @@ const Slider = ({
                   focusBorderColor={focusBorderColor}
                   borderRadius={18}
                   style={{
-                    width: 124,
-                    height: 186,
+                    width: Math.round(124 * seeAllScale),
+                    height: Math.round(186 * seeAllScale),
                     borderRadius: 18,
                     backgroundColor: colors.surfaceContainerHigh,
                     alignItems: 'center',

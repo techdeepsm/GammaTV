@@ -3,7 +3,10 @@ import {mainStorage} from '../storage/StorageService';
 import useAppDialogStore from '../zustand/appDialogStore';
 import {compareAppVersions} from './appUpdateReleases';
 
-const NOTICE_URL = 'https://cdn.jsdelivr.net/gh/vega-org/vega-app@main/startup-notice.json';
+import {getRepoCdnFileUrl} from '../../gamma/brand';
+
+// GammaTV: notices come from your own fork, not from upstream Vega.
+const getNoticeUrl = () => getRepoCdnFileUrl('startup-notice.json');
 const MAX_NOTICE_SIZE = 16_384;
 
 interface Notice {
@@ -83,7 +86,9 @@ export async function checkStartupNotice(version: string, build: string, signal:
   const timeout = setTimeout(abort, 8000);
   let notice: Notice | undefined;
   try {
-    const response = await fetch(NOTICE_URL, {signal: controller.signal});
+    const noticeUrl = getNoticeUrl();
+    if (!noticeUrl) return;
+    const response = await fetch(noticeUrl, {signal: controller.signal});
     if (!response.ok) return;
     const body = await response.text();
     if (controller.signal.aborted || body.length > MAX_NOTICE_SIZE) return;

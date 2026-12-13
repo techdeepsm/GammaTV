@@ -20,6 +20,7 @@ import {useM3Colors} from '../../../theme/M3PaletteContext';
 import {isLightHex, M3_SEEDS, readableOnColor} from '../../../theme/seeds';
 import BackgroundStylePicker from './BackgroundStylePicker';
 import ThemeModeSelector from './ThemeModeSelector';
+import {getAppName, getBrandAccent} from '../../../gamma/brand';
 
 const HEX6_REGEX = /^#[0-9a-f]{6}$/i;
 
@@ -28,7 +29,7 @@ const safeReadableOnColor = (color: string): string =>
 
 const LAUNCHER_ICONS: Array<{id: LauncherIcon; label: string; color: string}> =
   [
-    {id: 'white', label: 'White', color: '#FFFFFF'},
+    {id: 'white', label: getAppName(), color: getBrandAccent()},
     {id: 'tomato', label: 'Tomato', color: '#FF6347'},
     {id: 'gray', label: 'Gray', color: '#9E9E9E'},
     {id: 'blue', label: 'Blue', color: '#2196F3'},
@@ -335,7 +336,7 @@ const AppearancePreference = () => {
               role="bodySmall"
               style={[styles.blockDescription, {color: colors.onSurfaceVariant}]}>
               {isTV
-                ? 'Choose the icon color shown on your home screen. It applies after you leave Vega.'
+                ? `Choose the icon color shown on your home screen. It applies after you leave ${getAppName()}.`
                 : 'Choose the icon color shown on your home screen'}
             </AppText>
             <View style={styles.swatchRow}>

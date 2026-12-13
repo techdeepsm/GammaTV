@@ -2,6 +2,11 @@ import {Linking} from 'react-native';
 import {checkStartupNotice, getMatchingStartupNotice} from '../src/lib/services/startupNotice';
 import useAppDialogStore from '../src/lib/zustand/appDialogStore';
 
+// GammaTV: remote files come from the fork recorded at build time.
+jest.mock('../src/gamma/brand', () => ({
+  getRepoCdnFileUrl: (file: string) => `https://cdn.jsdelivr.net/gh/me/gammatv@main/${file}`,
+}));
+
 const mockDismissals = new Map<string, string>();
 jest.mock('../src/lib/storage/StorageService', () => ({
   mainStorage: {

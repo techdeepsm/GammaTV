@@ -16,6 +16,7 @@ import SettingsRow from '../../../components/ui/SettingsRow';
 import SettingsSection from '../../../components/ui/SettingsSection';
 import {isTV} from '../../../lib/tv';
 import {getTVDefaultDownloadLocation} from '../../../lib/downloadLocation';
+import {getAppName} from '../../../gamma/brand';
 
 type DownloadLocationPreferenceProps = {
   primary: string;
@@ -100,7 +101,7 @@ const DownloadLocationPreference = ({
         />
         <SettingsRow
           title="Reset download location"
-          description={Platform.OS === 'ios' ? 'Use On My iPhone / Vega / Downloads' : isTV ? 'Use Vega app storage' : 'Choose a folder again on the next download'}
+          description={Platform.OS === 'ios' ? 'Use On My iPhone / Vega / Downloads' : isTV ? `Use ${getAppName()} app storage` : 'Choose a folder again on the next download'}
           divider={false}
           icon="restore"
           onPress={() => {

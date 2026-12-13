@@ -9,8 +9,12 @@ const {
   withMainActivity,
 } = require('expo/config-plugins');
 
+const brand = require('../gamma.config');
+
+// GammaTV: the default "White" variant carries the brand accent. Ids stay the
+// same because the native launcher-icon module switches aliases by id.
 const variants = [
-  {id: 'White', color: '#FFFFFFFF', enabled: false},
+  {id: 'White', color: `#FF${brand.accent.replace('#', '').toUpperCase()}`, enabled: false},
   {id: 'Tomato', color: '#FFFF6347', enabled: false},
   {id: 'Gray', color: '#FF9E9E9E', enabled: false},
   {id: 'Blue', color: '#FF2196F3', enabled: false},

@@ -15,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import {FlashList} from '@shopify/flash-list';
@@ -54,6 +55,7 @@ import StatusBarScrim from '../../components/ui/StatusBarScrim';
 import {isTV} from '../../lib/tv/constants';
 import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferencesStore';
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
+import useGammaHomeStore, {cinematicHeroHeight} from '../../gamma/homePreferencesStore';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Home'>;
 
@@ -108,6 +110,11 @@ const Home = ({}: Props) => {
   const [refreshCount, setRefreshCount] = useState(0);
   const [isAtTop, setIsAtTop] = useState(true);
   const [heroVisible, setHeroVisible] = useState(true);
+  // GammaTV: the cinematic TV hero is taller than the phone hero.
+  const gammaHeroStyle = useGammaHomeStore(state => state.heroStyle);
+  const {height: windowHeight} = useWindowDimensions();
+  const heroHeight =
+    isTV && gammaHeroStyle === 'cinematic' ? cinematicHeroHeight(windowHeight) : 410;
   const showContinueWatching = useNavigationPreferencesStore(
     state => state.showContinueWatching,
   );
@@ -200,8 +207,8 @@ const Home = ({}: Props) => {
     }
     setStatusBarScrimVisible(offsetY > 12);
     setIsAtTop(offsetY <= 0);
-    setHeroVisible(offsetY < 410);
-  }, [pinned, underlap, overscrollPull]);
+    setHeroVisible(offsetY < heroHeight);
+  }, [pinned, underlap, overscrollPull, heroHeight]);
 
   // Heroes are kept per provider, so a refetch does not pick new ones.
   const heroPosts = useMemo(() => {

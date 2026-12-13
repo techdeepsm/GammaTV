@@ -32,6 +32,7 @@ import {
   clearLogs,
 } from '../../lib/logging/vegaLog';
 import {selectUpdate, type AppRelease} from '../../lib/services/appUpdateReleases';
+import {getAppName, getUpdateRepo} from '../../gamma/brand';
 import {
   checkForOtaUpdate,
   getInstalledOtaMetadata,
@@ -67,7 +68,7 @@ const downloadUpdate = async (url: string, name: string) => {
       title: 'Update downloaded',
       message: error ?? (allowed
         ? 'The update is ready to install.'
-        : 'Allow Vega to install unknown apps in Android settings, then return here to install the update.'),
+        : `Allow ${getAppName()} to install unknown apps in Android settings, then return here to install the update.`),
       actions: [
         {label: 'Close'},
         {
@@ -233,7 +234,14 @@ export const checkForUpdate = async (
   try {
     const beta = settingsStorage.getUpdateChannel() !== 'stable';
     const endpoint = beta ? 'releases?per_page=100' : 'releases/latest';
-    const res = await fetch(`https://api.github.com/repos/vega-org/vega-app/${endpoint}`);
+    // GammaTV: check your own fork's Releases, never upstream Vega's.
+    const updateRepo = getUpdateRepo();
+    if (!updateRepo) {
+      if (showToast) Toast.show('Updates are not set up for this build', Toast.SHORT);
+      setUpdateLoading(false);
+      return false;
+    }
+    const res = await fetch(`https://api.github.com/repos/${updateRepo}/${endpoint}`);
     if (res.status === 403 || res.status === 429) {
       Toast.show(
         'GitHub API rate limit exceeded. Please wait a few minutes before trying again.',
@@ -474,7 +482,7 @@ const About = ({navigation}: any) => {
             <AppText
               role="headlineLargeEmphasized"
               className="text-m3-on-background">
-              {isPlayStore ? 'About Vega' : 'About & updates'}
+              {isPlayStore ? `About ${getAppName()}` : 'About & updates'}
             </AppText>
           </View>
           <AppText role="bodyLarge" className="mt-1 text-m3-on-surface-variant">
@@ -489,7 +497,7 @@ const About = ({navigation}: any) => {
 
           <SettingsRow
             title="Version"
-            description={`Vega ${Application.nativeApplicationVersion || ''}`}
+            description={`${getAppName()} ${Application.nativeApplicationVersion || ''}`}
             icon="information-outline"
             divider={isPlayStore}
             trailing={<View />}
@@ -502,8 +510,8 @@ const About = ({navigation}: any) => {
               <SettingsSwitchRow
                 ref={autoDownloadRef}
                 nextFocusUp={backHandle}
-                title="Download updates in Vega"
-                description="Download releases in Vega when you select Update"
+                title={`Download updates in ${getAppName()}`}
+                description={`Download releases in ${getAppName()} when you select Update`}
                 value={autoDownload}
                 onValueChange={next => {
                   setAutoDownload(next);
@@ -512,7 +520,7 @@ const About = ({navigation}: any) => {
               />
               <SettingsSwitchRow
                 title="Check on startup"
-                description="Look for a new release when Vega opens"
+                description={`Look for a new release when ${getAppName()} opens`}
                 value={autoCheckUpdate}
                 onValueChange={next => {
                   setAutoCheckUpdate(next);

@@ -6,11 +6,12 @@ import {
   parseRemoteDefaults,
   setDefaultOverrides,
 } from '../storage/defaultOverrides';
+import {getRepoCdnFileUrl} from '../../gamma/brand';
 
 export {parseRemoteDefaults};
 
-const CONFIG_URL =
-  'https://cdn.jsdelivr.net/gh/vega-org/vega-app@main/remote-defaults.json';
+// GammaTV: defaults come from your own fork, not from upstream Vega.
+const getConfigUrl = () => getRepoCdnFileUrl('remote-defaults.json');
 const MAX_CONFIG_SIZE = 32_768;
 const REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
@@ -45,12 +46,16 @@ async function fetchAndApplyRemoteDefaults(
   if (signal?.aborted) {
     return [];
   }
+  const configUrl = getConfigUrl();
+  if (!configUrl) {
+    return [];
+  }
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort);
   const timeout = setTimeout(abort, FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(CONFIG_URL, {signal: controller.signal});
+    const response = await fetch(configUrl, {signal: controller.signal});
     if (!response.ok) {
       return [];
     }

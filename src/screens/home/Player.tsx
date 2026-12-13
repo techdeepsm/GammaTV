@@ -10,6 +10,14 @@ import useLocalContentStore from '../../lib/zustand/localContentStore';
 import PlayerMoreMenu from '../../components/PlayerMoreMenu';
 import {PlayerControlStyle} from '../../lib/player/controlStyle';
 import {preferredSubtitleIndex, subtitleLanguagePreference, subtitlePreferenceKey} from '../../lib/player/subtitlePreference';
+import {
+  findPreferredTrackPosition,
+  getPreferredAudioLanguages,
+  getSubtitleDefault,
+  isPlayerClockEnabled,
+} from '../../gamma/playerPreferences';
+import GammaAutoSkip from '../../gamma/GammaAutoSkip';
+import GammaPlayerClock from '../../gamma/GammaPlayerClock';
 import {languageLabel, shortLanguageLabel} from '../../lib/player/languageLabel';
 import {usePlayerControlAnimations} from '../../components/media-console/hooks/usePlayerControlAnimations';
 import {isRemotePlaybackCanceled} from '../../lib/remote/remotePlaybackErrors';
@@ -1045,6 +1053,8 @@ const Player = ({route}: Props): React.JSX.Element => {
   // rendered from it changes (skip button, Next button) or while the TV
   // timeline is visible. playbackTimeRef always holds the latest position.
   const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0);
+  // GammaTV: read once per player session from Player settings.
+  const [gammaClockEnabled] = useState(() => isPlayerClockEnabled());
   const playbackTimeRef = useRef(0);
   const playbackRenderKeyRef = useRef('');
   const combinedSkipsRef = useRef<SkipInterval[]>([]);
@@ -2982,7 +2992,13 @@ const Player = ({route}: Props): React.JSX.Element => {
 
     if (!hasSetInitialAudioRef.current && audioTracks.length > 0) {
       hasSetInitialAudioRef.current = true;
-      const audioTrackIndex = audioTracks.findIndex(
+      // GammaTV: the preferred audio languages from Player settings come
+      // first; the last used track is the fallback.
+      const preferredAudio = findPreferredTrackPosition(
+        audioTracks,
+        getPreferredAudioLanguages(),
+      );
+      const audioTrackIndex = preferredAudio !== -1 ? preferredAudio : audioTracks.findIndex(
         track => track.language === lastAudioTrack,
       );
       if (audioTrackIndex !== -1) {
@@ -3009,6 +3025,27 @@ const Player = ({route}: Props): React.JSX.Element => {
         return;
       }
       hasSetInitialTextRef.current = !subtitlePreference.startsWith('language:');
+      // GammaTV: the app-wide subtitle default from Player settings applies
+      // when this title has no subtitle choice of its own.
+      const gammaSubtitleDefault = subtitlePreference ? 'auto' : getSubtitleDefault();
+      if (gammaSubtitleDefault === 'off') {
+        hasSetInitialTextRef.current = true;
+        setSelectedTextTrack({type: SelectedTrackType.DISABLED});
+        setSelectedTextTrackIndex(1000);
+        return;
+      }
+      if (gammaSubtitleDefault.startsWith('language:')) {
+        const position = findPreferredTrackPosition(textTracks, [
+          gammaSubtitleDefault.slice('language:'.length),
+        ]);
+        if (position !== -1) {
+          const trackIndex = textTracks[position]?.index ?? position;
+          hasSetInitialTextRef.current = true;
+          setSelectedTextTrack({type: SelectedTrackType.INDEX, value: trackIndex});
+          setSelectedTextTrackIndex(trackIndex);
+          return;
+        }
+      }
       let textTrackIndex = textTracks.findIndex(
         track =>
           track.language === lastTextTrack ||
@@ -4288,6 +4325,30 @@ const Player = ({route}: Props): React.JSX.Element => {
         <PlayerControlEditor layout={controlLayout} controls={editorControls} color={primary} hiddenControls={hiddenControls} appearance={controlStyle}
           onHaptic={handleControlHaptic}
           onClose={closeControlEditor} onSave={saveControlLayout} />
+      )}
+
+      {/* GammaTV: automatic intro/recap skipping (Player settings). */}
+      <GammaAutoSkip
+        activeSkip={activeSkip}
+        onSkip={handleSkip}
+        disabled={isCasting || streamLoading || isPlayerLocked}
+        resetKey={activeEpisode?.link}
+      />
+
+      {/* GammaTV: clock and "Ends at" while the controls are showing. */}
+      {gammaClockEnabled && !isCasting && !streamLoading && !isPlayerLocked && !editingControls && (
+        <NativeAnimated.View
+          pointerEvents="none"
+          style={[controlsOpacityStyle, {position: 'absolute', top: 14, left: 28, zIndex: 55}]}>
+          <GammaPlayerClock
+            active={showControls}
+            rate={playbackRate}
+            scale={controlStyle.scale}
+            getRemainingSeconds={() =>
+              videoPositionRef.current.duration - videoPositionRef.current.position
+            }
+          />
+        </NativeAnimated.View>
       )}
 
       {/* Floating Skip Button (Intro/Outro/Recap) */}
