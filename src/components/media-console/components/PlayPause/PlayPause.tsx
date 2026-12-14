@@ -7,6 +7,7 @@ import {NullControl} from '../NullControl';
 import type {VideoAnimations} from '../../types';
 import {styles} from './styles';
 import {Loader} from '../Loader';
+import {getBrandAccent} from '../../../../gamma/brand';
 
 export const playPauseRef = createRef<TouchableHighlight>();
 
@@ -57,16 +58,17 @@ export const PlayPause = ({
         {buffering ? (
           <Loader color={primaryColor} />
         ) : (
-          // GammaTV: a filled blue circle with a soft glow behind the icon.
+          // GammaTV: a filled Gamma blue circle with a soft glow. Always the brand
+          // blue, since the player theme can be near-white and hide the icon.
           <View
             style={{
               alignItems: 'center',
-              backgroundColor: primaryColor || '#3D8BFF',
+              backgroundColor: getBrandAccent(),
               borderRadius: 42 * controlScale,
               elevation: 10,
               height: 84 * controlScale,
               justifyContent: 'center',
-              shadowColor: primaryColor || '#3D8BFF',
+              shadowColor: getBrandAccent(),
               shadowOffset: {width: 0, height: 0},
               shadowOpacity: 0.7,
               shadowRadius: 18,

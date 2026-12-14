@@ -19,6 +19,7 @@ import {
 import {styles} from './styles';
 import {formatTime} from '../../utils';
 import type {SkipInterval} from '../../../../lib/providers/types';
+import {playerAccent} from '../../../../gamma/brand';
 
 interface SeekbarProps {
   controlScale?: number;
@@ -234,7 +235,7 @@ export const Seekbar = ({
                 width: seekerFillWidth,
                 height: 4 * size,
                 borderRadius: 2 * size,
-                backgroundColor: seekColor || '#FFF',
+                backgroundColor: playerAccent(seekColor),
               },
             ]}
             pointerEvents="none"
@@ -328,11 +329,11 @@ export const Seekbar = ({
               styles.circle,
               {
                 // GammaTV: a larger thumb with a white ring and a glow.
-                backgroundColor: seekColor || '#3D8BFF',
+                backgroundColor: playerAccent(seekColor),
                 borderColor: '#FFFFFF',
                 borderWidth: 2 * size,
                 elevation: 6,
-                shadowColor: seekColor || '#3D8BFF',
+                shadowColor: playerAccent(seekColor),
                 shadowOffset: {width: 0, height: 0},
                 shadowOpacity: 0.8,
                 shadowRadius: 8,
