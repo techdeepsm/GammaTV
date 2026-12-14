@@ -1,13 +1,12 @@
 // @ts-nocheck
 import React, {createRef} from 'react';
-import {Platform, TouchableHighlight, View} from 'react-native';
+import {Platform, TouchableHighlight} from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import {Control} from '../Control';
 import {NullControl} from '../NullControl';
 import type {VideoAnimations} from '../../types';
 import {styles} from './styles';
 import {Loader} from '../Loader';
-import {getBrandAccent} from '../../../../gamma/brand';
 
 export const playPauseRef = createRef<TouchableHighlight>();
 
@@ -58,26 +57,12 @@ export const PlayPause = ({
         {buffering ? (
           <Loader color={primaryColor} />
         ) : (
-          // GammaTV: a see-through dark disc with a thin Gamma blue ring, so
-          // the button never covers the picture with a solid spot.
-          <View
-            style={{
-              alignItems: 'center',
-              backgroundColor: 'rgba(0,0,0,0.28)',
-              borderColor: getBrandAccent(),
-              borderRadius: 34 * controlScale,
-              borderWidth: 2,
-              height: 68 * controlScale,
-              justifyContent: 'center',
-              width: 68 * controlScale,
-            }}>
-            <MaterialIcons
-              name={paused ? 'play-arrow' : 'pause'}
-              size={44 * controlScale}
-              color="#FFFFFF"
-              style={paused ? {marginLeft: 3 * controlScale} : undefined}
-            />
-          </View>
+          <MaterialIcons
+            name={paused ? 'play-arrow' : 'pause'}
+            size={70 * controlScale}
+            color="rgba(255,255,255,0.94)"
+            style={Platform.isTV && paused ? {marginLeft: 4} : undefined}
+          />
         )}
       </Control>
     </AnimatedView>
