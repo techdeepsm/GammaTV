@@ -58,27 +58,24 @@ export const PlayPause = ({
         {buffering ? (
           <Loader color={primaryColor} />
         ) : (
-          // GammaTV: a filled Gamma blue circle with a soft glow. Always the brand
-          // blue, since the player theme can be near-white and hide the icon.
+          // GammaTV: a see-through dark disc with a thin Gamma blue ring, so
+          // the button never covers the picture with a solid spot.
           <View
             style={{
               alignItems: 'center',
-              backgroundColor: getBrandAccent(),
-              borderRadius: 42 * controlScale,
-              elevation: 10,
-              height: 84 * controlScale,
+              backgroundColor: 'rgba(0,0,0,0.28)',
+              borderColor: getBrandAccent(),
+              borderRadius: 34 * controlScale,
+              borderWidth: 2,
+              height: 68 * controlScale,
               justifyContent: 'center',
-              shadowColor: getBrandAccent(),
-              shadowOffset: {width: 0, height: 0},
-              shadowOpacity: 0.7,
-              shadowRadius: 18,
-              width: 84 * controlScale,
+              width: 68 * controlScale,
             }}>
             <MaterialIcons
               name={paused ? 'play-arrow' : 'pause'}
-              size={54 * controlScale}
+              size={44 * controlScale}
               color="#FFFFFF"
-              style={paused ? {marginLeft: 4 * controlScale} : undefined}
+              style={paused ? {marginLeft: 3 * controlScale} : undefined}
             />
           </View>
         )}
