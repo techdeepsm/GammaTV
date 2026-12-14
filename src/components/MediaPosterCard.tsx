@@ -67,6 +67,8 @@ interface MediaPosterCardProps {
   borderRadius?: number;
   tag?: string;
   cornerTag?: string;
+  /** GammaTV: provider name shown at the bottom left (All providers home). */
+  sourceTag?: string;
   selected?: boolean;
   selectionMode?: boolean;
   hasTVPreferredFocus?: boolean;
@@ -118,6 +120,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
       borderRadius,
       tag,
       cornerTag,
+      sourceTag,
       selected = false,
       selectionMode = false,
       hasTVPreferredFocus = false,
@@ -405,6 +408,30 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                       </AppText>
                     </View>
                   )}
+                  {sourceTag ? (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: 6,
+                        bottom: 6,
+                        maxWidth: width - 12,
+                        borderRadius: Math.min(8, activeBorderRadius),
+                        backgroundColor: 'rgba(10, 16, 34, 0.82)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(61, 139, 255, 0.6)',
+                        paddingHorizontal: 6,
+                        paddingVertical: 2,
+                        zIndex: 5,
+                      }}>
+                      <AppText
+                        role="labelSmallEmphasized"
+                        numberOfLines={1}
+                        style={{color: '#CFE0FF', fontSize: 10, fontWeight: '700'}}>
+                        {sourceTag}
+                      </AppText>
+                    </View>
+                  ) : null}
                   {activeFocused ? (
                     // Drawn over the poster, so focus does not resize the card.
                     <View

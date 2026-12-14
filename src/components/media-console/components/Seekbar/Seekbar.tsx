@@ -206,7 +206,7 @@ export const Seekbar = ({
         <View
           style={[
             styles.track,
-            {height: 2 * size, top: 9 * size, borderRadius: size},
+            {height: 4 * size, top: 8 * size, borderRadius: 2 * size},
           ]}
           onLayout={event => {
             const width = event.nativeEvent.layout.width;
@@ -220,10 +220,10 @@ export const Seekbar = ({
             style={{
               width: cachedPosition,
               backgroundColor: 'rgba(255, 255, 255, 0.34)',
-              height: 2 * size,
+              height: 4 * size,
               position: 'absolute',
               top: 0,
-              borderRadius: size,
+              borderRadius: 2 * size,
             }}
             pointerEvents="none"
           />
@@ -232,8 +232,8 @@ export const Seekbar = ({
               styles.fill,
               {
                 width: seekerFillWidth,
-                height: 2 * size,
-                borderRadius: size,
+                height: 4 * size,
+                borderRadius: 2 * size,
                 backgroundColor: seekColor || '#FFF',
               },
             ]}
@@ -252,7 +252,7 @@ export const Seekbar = ({
                         left: Math.max(0, leftPos - 1.5 * size),
                         top: 0,
                         width: 3 * size,
-                        height: 2 * size,
+                        height: 4 * size,
                         backgroundColor: '#000000',
                         zIndex: 3,
                       }}
@@ -270,7 +270,7 @@ export const Seekbar = ({
                         left: Math.max(0, leftPos - 1.5 * size),
                         top: 0,
                         width: 3 * size,
-                        height: 2 * size,
+                        height: 4 * size,
                         backgroundColor: '#000000',
                         zIndex: 3,
                       }}
@@ -327,12 +327,20 @@ export const Seekbar = ({
             style={[
               styles.circle,
               {
-                backgroundColor: seekColor || '#FFF',
-                top: 6 * size,
-                left: 8 * size,
-                width: 8 * size,
-                height: 8 * size,
-                borderRadius: 4 * size,
+                // GammaTV: a larger thumb with a white ring and a glow.
+                backgroundColor: seekColor || '#3D8BFF',
+                borderColor: '#FFFFFF',
+                borderWidth: 2 * size,
+                elevation: 6,
+                shadowColor: seekColor || '#3D8BFF',
+                shadowOffset: {width: 0, height: 0},
+                shadowOpacity: 0.8,
+                shadowRadius: 8,
+                top: 3 * size,
+                left: 5 * size,
+                width: 14 * size,
+                height: 14 * size,
+                borderRadius: 7 * size,
               },
             ]}
             pointerEvents="none"

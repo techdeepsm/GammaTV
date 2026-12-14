@@ -64,6 +64,16 @@ interface ContentOverviewProps {
   year?: string;
 }
 
+// GammaTV: soft tint of a theme color; falls back to the color itself.
+const tint = (color: string, alpha: number): string => {
+  const m = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!m) {
+    return color;
+  }
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+};
+
 const HeaderIconButton = ({
   icon,
   label,
@@ -136,21 +146,35 @@ const InfoAction = ({
       }}
       accessibilityLabel={label}
       onPress={onPress}
+      borderRadius={18}
       style={{
         alignItems: 'center',
         flex: 1,
         justifyContent: 'flex-start',
-        minHeight: 76,
+        minHeight: 80,
         paddingHorizontal: 4,
-        paddingVertical: 8,
+        paddingVertical: 6,
       }}>
-      <MaterialCommunityIcons name={icon} size={30} color={colors.primary} />
+      {/* GammaTV: round icon buttons with the label underneath. */}
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: colors.surfaceContainerHigh,
+          borderColor: colors.outlineVariant,
+          borderRadius: 25,
+          borderWidth: 1,
+          height: 50,
+          justifyContent: 'center',
+          width: 50,
+        }}>
+        <MaterialCommunityIcons name={icon} size={24} color={colors.onSurface} />
+      </View>
       <AppText
         role="labelMediumEmphasized"
         numberOfLines={2}
         style={{
           color: colors.onSurfaceVariant,
-          marginTop: 9,
+          marginTop: 7,
           textAlign: 'center',
         }}>
         {label}
@@ -168,8 +192,8 @@ const CompactChip = ({label}: {label: string}) => {
         backgroundColor: colors.surfaceContainerHigh,
         borderColor: colors.outlineVariant,
         borderWidth: 1,
-        borderRadius: 8,
-        paddingHorizontal: 9,
+        borderRadius: 14,
+        paddingHorizontal: 11,
         paddingVertical: 5,
       }}>
       <AppText role="labelMediumEmphasized" style={{color: colors.onSurface}}>
@@ -235,11 +259,42 @@ const ContentOverview = ({
     setLogoFailed(false);
   }, [logo]);
 
+  // GammaTV: a portrait poster sits beside the title, under a shorter
+  // backdrop. Wide artwork keeps the centered header.
+  const posterRatio = headerPosterAspectRatio ?? 2 / 3;
+  const sidePoster = Boolean(headerPoster) && posterRatio < 0.9;
+  const headerHeight = sidePoster ? 236 : 340;
+  const sidePosterWidth = isTV ? 132 : 108;
+  const sidePosterHeight = Math.min(
+    Math.round(sidePosterWidth / posterRatio),
+    isTV ? 200 : 164,
+  );
+  const providerPill = providerName ? (
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        backgroundColor: tint(colors.primary, 0.16),
+        borderColor: tint(colors.primary, 0.6),
+        borderRadius: 10,
+        borderWidth: 1,
+        marginBottom: 8,
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+      }}>
+      <AppText
+        role="labelMediumEmphasized"
+        numberOfLines={1}
+        style={{color: colors.onSurface}}>
+        from {providerName}
+      </AppText>
+    </View>
+  ) : null;
+
   return (
     <View>
       <View
         style={{
-          height: 340,
+          height: headerHeight,
           overflow: 'hidden',
           width: '100%',
         }}>
@@ -247,7 +302,7 @@ const ContentOverview = ({
           colors={['rgba(0,0,0,0.12)', 'rgba(0,0,0,0.1)', colors.background]}
           locations={[0, 0.58, 1]}
           style={{
-            height: 340,
+            height: headerHeight,
             left: 0,
             position: 'absolute',
             right: 0,
@@ -255,7 +310,7 @@ const ContentOverview = ({
           }}
         />
 
-        {headerPoster ? (
+        {headerPoster && !sidePoster ? (
           <View
             pointerEvents="none"
             style={{
@@ -310,6 +365,38 @@ const ContentOverview = ({
 
       <View style={{backgroundColor: colors.background, paddingHorizontal: 20}}>
         <View
+          style={
+            sidePoster
+              ? {
+                  alignItems: 'flex-end',
+                  flexDirection: 'row',
+                  gap: 14,
+                  marginTop: -(sidePosterHeight - 44),
+                }
+              : undefined
+          }>
+        {sidePoster && headerPoster ? (
+          <View
+            style={{
+              borderColor: 'rgba(255,255,255,0.12)',
+              borderRadius: 12,
+              borderWidth: 1,
+              elevation: 12,
+              height: sidePosterHeight,
+              overflow: 'hidden',
+              width: sidePosterWidth,
+            }}>
+            <Image
+              source={{uri: headerPoster}}
+              resizeMode="cover"
+              resizeMethod="resize"
+              style={{height: '100%', width: '100%'}}
+            />
+          </View>
+        ) : null}
+        <View style={sidePoster ? {flex: 1, minWidth: 0} : undefined}>
+        {providerPill}
+        <View
           style={{
             alignItems: 'flex-end',
             flexDirection: 'row',
@@ -344,17 +431,24 @@ const ContentOverview = ({
                 paddingBottom: 4,
               }}>
               <AppText
-                role="headlineMediumEmphasized"
+                role="titleLargeEmphasized"
+                style={{color: '#FFC24B', marginRight: 4}}>
+                ★
+              </AppText>
+              <AppText
+                role="headlineSmallEmphasized"
                 style={{color: colors.onBackground}}>
                 {normalizedRating}
               </AppText>
               <AppText
-                role="titleMediumEmphasized"
+                role="titleSmallEmphasized"
                 style={{color: colors.onSurfaceVariant}}>
                 /10
               </AppText>
             </View>
           ) : null}
+        </View>
+        </View>
         </View>
 
         {metadata.length > 0 ? (
@@ -378,17 +472,21 @@ const ContentOverview = ({
             justifyContent: 'space-between',
             marginTop: 20,
           }}>
+          {/* GammaTV: "Story" heading with a blue accent bar. */}
           <View style={{alignItems: 'center', flexDirection: 'row', flex: 1}}>
+            <View
+              style={{
+                backgroundColor: colors.primary,
+                borderRadius: 2,
+                height: 20,
+                marginRight: 10,
+                width: 4,
+              }}
+            />
             <AppText
               role="titleLargeEmphasized"
-              style={{color: colors.onBackground, marginRight: 12}}>
-              Synopsis
-            </AppText>
-            <AppText
-              role="labelLargeEmphasized"
-              numberOfLines={1}
-              style={{color: colors.primary}}>
-              {providerName}
+              style={{color: colors.onBackground}}>
+              Story
             </AppText>
           </View>
         </View>

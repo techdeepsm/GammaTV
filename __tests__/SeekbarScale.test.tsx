@@ -43,16 +43,16 @@ it.each([
       view => StyleSheet.flatten(view.props.style) || {},
     );
     const knob = styles.find(
-      style => style.backgroundColor === '#abcdef' && style.width === 8 * size,
+      style => style.backgroundColor === '#abcdef' && style.width === 14 * size,
     )!;
-    expect(knob.height).toBe(8 * size);
+    expect(knob.height).toBe(14 * size);
     const handle = styles.find(style => style.marginLeft === -12 * size)!;
     expect(handle.left).toBe(150);
     expect(handle.width).toBe(24 * size);
     const fill = styles.find(
       style => style.backgroundColor === '#abcdef' && style.width === 150,
     )!;
-    expect(fill.height).toBe(2 * size);
+    expect(fill.height).toBe(4 * size);
     expect(
       styles.some(
         style => style.left === 120 - size && style.height === 12 * size,

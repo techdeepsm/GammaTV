@@ -215,7 +215,7 @@ export class SettingsStorage {
   }
 
   isDynamicInfoAccentEnabled(): boolean {
-    return mainStorage.getBool(SettingsKeys.DYNAMIC_INFO_ACCENT, true);
+    return mainStorage.getBool(SettingsKeys.DYNAMIC_INFO_ACCENT, false); // GammaTV: keep Gamma blue unless turned on
   }
 
   setDynamicInfoAccentEnabled(enabled: boolean): void {

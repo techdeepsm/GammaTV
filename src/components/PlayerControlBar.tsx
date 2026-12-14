@@ -151,6 +151,12 @@ export default function PlayerControlBar({
           !top && {
             minHeight: Math.max(44, 44 * appearance.scale),
             flexShrink: 0,
+            // GammaTV: each bottom control is a soft labeled pill.
+            backgroundColor: 'rgba(255,255,255,0.09)',
+            borderColor: 'rgba(255,255,255,0.14)',
+            borderRadius: 22 * appearance.scale,
+            borderWidth: 1,
+            paddingHorizontal: 12 * appearance.scale,
           },
         ]}
         className={
@@ -221,7 +227,7 @@ export default function PlayerControlBar({
               flexShrink: 0,
               flexGrow: !compact && appearance.alignment === 'distributed' ? 1 : 0,
               justifyContent: visible.length === 1 ? 'center' : 'space-between',
-              columnGap: 20 * appearance.scale,
+              columnGap: 10 * appearance.scale,
               paddingHorizontal: BOTTOM_EDGE_PADDING,
             },
           ]}>

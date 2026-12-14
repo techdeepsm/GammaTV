@@ -123,7 +123,7 @@ it('uses content-sized controls with even gaps and matching end padding', () => 
     expect(style.flexShrink).toBe(0);
   }
   const scroll = tree.root.findByType(ScrollView);
-  expect(StyleSheet.flatten(tree.root.findByProps({testID: 'player-control-row'}).props.style)).toEqual(expect.objectContaining({justifyContent: 'space-between', columnGap: 20, paddingHorizontal: 12, flexGrow: 1}));
+  expect(StyleSheet.flatten(tree.root.findByProps({testID: 'player-control-row'}).props.style)).toEqual(expect.objectContaining({justifyContent: 'space-between', columnGap: 10, paddingHorizontal: 12, flexGrow: 1}));
   expect(scroll.props.onScroll).toBeUndefined();
   act(() => tree.update(<PlayerControlBar ids={['sleep']} controls={items} onEdit={() => {}} getTVFocusProps={() => ({})} />));
   expect(tree.root.findByType(ScrollView).props.contentContainerStyle.justifyContent).toBe('center');

@@ -10,6 +10,7 @@ const KEYS = {
   heroStyle: 'gamma.heroStyle',
   posterSize: 'gamma.posterSize',
   focusGlow: 'gamma.focusGlow',
+  universalHome: 'gamma.universalHome',
 } as const;
 
 export const POSTER_SCALE: Record<PosterSize, number> = {
@@ -30,15 +31,19 @@ interface HomePreferences {
   heroStyle: HeroStyle;
   posterSize: PosterSize;
   focusGlow: boolean;
+  /** Home shows every provider's rows together, each title once. */
+  universalHome: boolean;
   setHeroStyle: (style: HeroStyle) => void;
   setPosterSize: (size: PosterSize) => void;
   setFocusGlow: (enabled: boolean) => void;
+  setUniversalHome: (enabled: boolean) => void;
 }
 
 const useGammaHomeStore = create<HomePreferences>(set => ({
   heroStyle: readHeroStyle(),
   posterSize: readPosterSize(),
   focusGlow: mainStorage.getBool(KEYS.focusGlow, true),
+  universalHome: mainStorage.getBool(KEYS.universalHome, true),
   setHeroStyle: heroStyle => {
     mainStorage.setString(KEYS.heroStyle, heroStyle);
     set({heroStyle});
@@ -50,6 +55,10 @@ const useGammaHomeStore = create<HomePreferences>(set => ({
   setFocusGlow: focusGlow => {
     mainStorage.setBool(KEYS.focusGlow, focusGlow);
     set({focusGlow});
+  },
+  setUniversalHome: universalHome => {
+    mainStorage.setBool(KEYS.universalHome, universalHome);
+    set({universalHome});
   },
 }));
 

@@ -50,12 +50,14 @@ const SliderSeparator = () => <View style={{width: 14}} />;
 const SliderPosterItem = memo(
   ({
     item,
+    sourceTag,
     enableHoldPreview,
     onPressItem,
     onPreviewStart,
     onPreviewRelease,
   }: {
     item: Post;
+    sourceTag?: string;
     enableHoldPreview: boolean;
     onPressItem: (item: Post) => void;
     onPreviewStart: (item: Post, preview: ResolvedPostPreview) => number;
@@ -112,6 +114,7 @@ const SliderPosterItem = memo(
         aspectRatio={item.aspectRatio}
         borderRadius={item.borderRadius}
         cornerTag={item.cornerTag || item.tag}
+        sourceTag={sourceTag}
         onPress={handlePress}
         onLongPress={preview ? handleLongPress : undefined}
         onTouchRelease={preview ? handleTouchRelease : undefined}
@@ -131,6 +134,8 @@ const Slider = ({
   error,
   deferPosts = false,
   enableHoldPreview = false,
+  showSeeAll = true,
+  sourceNames,
 }: {
   isLoading: boolean;
   title: string;
@@ -142,6 +147,10 @@ const Slider = ({
   error?: string;
   deferPosts?: boolean;
   enableHoldPreview?: boolean;
+  /** GammaTV: rows mixed from several providers have no single See all list. */
+  showSeeAll?: boolean;
+  /** GammaTV: provider value to display name, to tag each poster with its source. */
+  sourceNames?: Record<string, string>;
 }): React.ReactElement => {
   // Explicit row providers must not subscribe recycled/offscreen rows to the
   // global selection change before Home supplies their new data.
@@ -255,6 +264,9 @@ const Slider = ({
     ({item}: {item: Post}) => (
       <SliderPosterItem
         item={item}
+        sourceTag={
+          sourceNames && item.provider ? sourceNames[item.provider] : undefined
+        }
         enableHoldPreview={holdPreviewEnabled}
         onPressItem={handleItemPress}
         onPreviewStart={handlePreviewStart}
@@ -266,6 +278,7 @@ const Slider = ({
       handlePreviewRelease,
       handlePreviewStart,
       holdPreviewEnabled,
+      sourceNames,
     ],
   );
 
@@ -300,7 +313,7 @@ const Slider = ({
           numberOfLines={1}>
           {title}
         </AppText>
-        {filter !== 'recent' && (
+        {showSeeAll && filter !== 'recent' && (
           <TVFocusable
             accessibilityRole="button"
             accessibilityLabel={`See all ${title}`}
@@ -414,7 +427,7 @@ const Slider = ({
                   No content found
                 </AppText>
               </View>
-            ) : isTV && filter !== 'recent' && posts.length > 0 ? (
+            ) : isTV && showSeeAll && filter !== 'recent' && posts.length > 0 ? (
               <View
                 style={{
                   marginLeft: 14,

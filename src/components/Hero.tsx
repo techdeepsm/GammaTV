@@ -350,9 +350,11 @@ const Hero = memo(
       opacity: 1 - Math.min(Math.abs(dragX.get()) / 300, 0.35),
       transform: [{translateX: dragX.get()}],
     }));
+    // GammaTV: on the All providers home each hero keeps its own provider.
+    const heroProvider = hero?.provider || provider.value;
     const {data: heroData} = useHeroMetadata(
       hero?.link || '',
-      provider.value,
+      heroProvider,
     );
 
     const showHeroLibraryButton = useNavigationPreferencesStore(
@@ -373,7 +375,7 @@ const Hero = memo(
     );
 
     const toggleLibrary = () => {
-      if (!hero?.link || !provider.value) {
+      if (!hero?.link || !heroProvider) {
         return;
       }
       if (settingsStorage.isHapticFeedbackEnabled()) {
@@ -386,7 +388,7 @@ const Hero = memo(
         title: heroData?.title || hero.title,
         poster: heroData?.poster || heroData?.image || hero.image || '',
         link: hero.link,
-        provider: provider.value,
+        provider: heroProvider,
       };
       const {collections, removeItem, setItemCollections} =
         useWatchListStore.getState();
@@ -489,10 +491,10 @@ const Hero = memo(
       }
       navigation.navigate('Info', {
         link: hero.link,
-        provider: provider.value,
+        provider: heroProvider,
         poster: heroData?.poster || heroData?.image || heroData?.background,
       });
-    }, [hero, heroData, navigation, provider.value]);
+    }, [hero, heroData, navigation, heroProvider]);
 
     const isLight = isLightHex(colors.background);
     // The hero must fade into whatever the active background shows right below it,

@@ -20,11 +20,14 @@ interface UseHomePageDataOptions {
   enabled?: boolean;
 }
 
-export const useHomePageData = ({
-  provider,
-  enabled = true,
-}: UseHomePageDataOptions) => {
-  const queryClient = useQueryClient();
+/**
+ * Query settings for one provider's home rows. Shared by the single-provider
+ * home and GammaTV's All providers home, so both use the same cache.
+ */
+export const homeQueryConfig = (
+  provider: Content['provider'],
+  queryClient: QueryClient,
+) => {
   const scope = [
     provider.source?.author || '',
     provider.source?.url || '',
@@ -45,14 +48,10 @@ export const useHomePageData = ({
     staleTime: 5 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
   };
-  const catalogQuery = useQuery({
-    ...catalogOptions,
-    enabled: enabled && !!provider.value,
-  });
-  const query = useQuery<HomePageData[], Error>({
+  const queryOptions = {
     queryKey,
     select: normalizeHomePosts,
-    queryFn: async ({signal}) => {
+    queryFn: async ({signal}: {signal: AbortSignal}) => {
       const catalogs = await queryClient.fetchQuery(catalogOptions);
       return getHomePageData(provider, signal, {
         catalogs,
@@ -66,11 +65,11 @@ export const useHomePageData = ({
         },
       });
     },
-    enabled: enabled && !!provider.value,
     staleTime: 60 * 1000,
     gcTime: 60 * 60 * 1000,
-    retry: (count, error) => error.name !== 'AbortError' && count < 2,
-    initialData: () => {
+    retry: (count: number, error: Error) =>
+      error.name !== 'AbortError' && count < 2,
+    initialData: (): HomePageData[] | undefined => {
       const stored = cacheStorage.getString(cacheKey);
       if (!stored) return undefined;
       try {
@@ -81,6 +80,26 @@ export const useHomePageData = ({
     },
     initialDataUpdatedAt: 0,
     refetchOnWindowFocus: false,
+  };
+  return {cacheKey, queryKey, catalogOptions, queryOptions};
+};
+
+export const useHomePageData = ({
+  provider,
+  enabled = true,
+}: UseHomePageDataOptions) => {
+  const queryClient = useQueryClient();
+  const {cacheKey, catalogOptions, queryOptions} = homeQueryConfig(
+    provider,
+    queryClient,
+  );
+  const catalogQuery = useQuery({
+    ...catalogOptions,
+    enabled: enabled && !!provider.value,
+  });
+  const query = useQuery<HomePageData[], Error>({
+    ...queryOptions,
+    enabled: enabled && !!provider.value,
   });
   useEffect(() => {
     if (
@@ -357,7 +376,11 @@ export const useHeroRotation = (
   const [index, setIndex] = useState(0);
   const [readyLinks, setReadyLinks] = useState<string[]>([]);
 
-  const firstQuery = useHeroMetadata(firstLink, providerValue);
+  // GammaTV: on the All providers home each hero keeps its own provider.
+  const firstQuery = useHeroMetadata(
+    firstLink,
+    posts[0]?.provider || providerValue,
+  );
   const firstDone =
     !!firstLink &&
     !firstQuery.isFetching &&
@@ -378,7 +401,7 @@ export const useHeroRotation = (
         const ready = await prefetchHeroMetadata(
           queryClient,
           post.link,
-          providerValue,
+          post.provider || providerValue,
           signal,
         );
         if (!signal.aborted && ready)

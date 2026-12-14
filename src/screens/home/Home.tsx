@@ -56,6 +56,7 @@ import {isTV} from '../../lib/tv/constants';
 import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferencesStore';
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
 import useGammaHomeStore, {cinematicHeroHeight} from '../../gamma/homePreferencesStore';
+import {useUniversalHomeData} from '../../gamma/universalHome';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Home'>;
 
@@ -67,6 +68,10 @@ type HomeRow = {
   posts: Post[];
   error?: string;
   deferPosts?: boolean;
+  /** GammaTV All providers home: the row's own provider, if it has one. */
+  providerValue?: string;
+  /** GammaTV All providers home: a row mixed from several providers. */
+  mixed?: boolean;
 };
 
 const EMPTY_POSTS: Post[] = [];
@@ -134,6 +139,8 @@ const Home = ({}: Props) => {
     if (pendingProvider.current) {
       const selected = pendingProvider.current;
       pendingProvider.current = null;
+      // GammaTV: picking one provider leaves the All providers home.
+      useGammaHomeStore.getState().setUniversalHome(false);
       useContentStore.getState().setProvider(selected);
     }
   }, []);
@@ -168,18 +175,55 @@ const Home = ({}: Props) => {
   const hasInstalledProviders = useContentStore(state => state.installedProviders.length > 0);
   const setHeroes = useHeroStore(state => state.setHeroes);
 
+  // GammaTV: All providers home, when chosen in the drawer and there are two
+  // or more providers to mix.
+  const universalHome = useGammaHomeStore(state => state.universalHome);
+  const providersKey = installedProviders
+    .map(item => `${item.value}@${item.version}`)
+    .join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const universalProviders = useMemo(() => installedProviders, [providersKey]);
+  const allMode = universalHome && universalProviders.length >= 2;
+  const universal = useUniversalHomeData(universalProviders, allMode);
+  const sourceNames = useMemo(
+    () =>
+      Object.fromEntries(
+        universalProviders.map(item => [item.value, item.display_name]),
+      ),
+    [universalProviders],
+  );
+
   // React Query for home page data with better error handling
   const {
-    data: homeData = EMPTY_HOME_DATA,
-    isLoading,
+    data: singleHomeData = EMPTY_HOME_DATA,
+    isLoading: singleIsLoading,
     catalog: skeletonCatalog,
     error,
-    refetch,
+    refetch: singleRefetch,
     // isStale,
   } = useHomePageData({
     provider,
-    enabled: !!(installedProviders?.length && provider?.value),
+    enabled: !allMode && !!(installedProviders?.length && provider?.value),
   });
+  const universalHomeData = useMemo<HomePageData[]>(
+    () =>
+      universal.rows.map(row => ({
+        title: row.title,
+        filter: row.filter,
+        Posts: row.posts,
+        isLoading: row.isLoading,
+        error: row.error,
+      })),
+    [universal.rows],
+  );
+  const homeData = allMode ? universalHomeData : singleHomeData;
+  const isLoading = allMode ? universal.isLoading : singleIsLoading;
+  const universalRefetch = universal.refetch;
+  const refetch = useCallback(
+    () => (allMode ? universalRefetch() : singleRefetch()),
+    [allMode, universalRefetch, singleRefetch],
+  );
+  const heroScope = allMode ? 'gamma:all' : provider?.value;
 
   useEffect(
     () => () => {
@@ -213,8 +257,8 @@ const Home = ({}: Props) => {
   // Heroes are kept per provider, so a refetch does not pick new ones.
   const heroPosts = useMemo(() => {
     void refreshCount;
-    return getRandomHeroPosts(homeData, provider?.value);
-  }, [homeData, provider?.value, refreshCount]);
+    return getRandomHeroPosts(homeData, heroScope);
+  }, [homeData, heroScope, refreshCount]);
 
   React.useEffect(() => {
     setHeroes(heroPosts);
@@ -233,7 +277,7 @@ const Home = ({}: Props) => {
     setManualRefreshing(true);
     const refresh = async () => {
       // Clear hero cache to get a new random hero on refresh
-      clearHeroCache(provider?.value);
+      clearHeroCache(heroScope);
       setRefreshCount(count => count + 1);
       await Promise.race([
         Promise.allSettled([
@@ -254,48 +298,70 @@ const Home = ({}: Props) => {
           setManualRefreshing(false);
         }, 50);
       });
-  }, [refetch, provider.value]);
+  }, [refetch, heroScope]);
 
   // Rows of the vertical list. The list mounts only the rows near the screen,
   // so opening Home no longer builds every catalog row and its posters at once.
-  const rows = useMemo<HomeRow[]>(
-    () =>
-      isLoading
-        ? skeletonCatalog.map((item, index) => ({
-            key: JSON.stringify([
-              provider.source?.author,
-              provider.value,
-              item.filter,
-              index,
-            ]),
+  const rows = useMemo<HomeRow[]>(() => {
+    if (allMode) {
+      // GammaTV: rows from every provider, each title once.
+      return universal.isLoading
+        ? [0, 1, 2, 3].map(index => ({
+            key: 'gamma:all:loading:' + index,
             isLoading: true,
-            title: item.title,
-            filter: item.filter,
+            title: '',
+            filter: '',
             posts: EMPTY_POSTS,
           }))
-        : homeData.map((item, index) => ({
-            key: JSON.stringify([
-              provider.source?.author,
-              provider.value,
-              item.filter,
-              index,
-            ]),
-            isLoading: !!item.isLoading,
-            title: item.title,
-            filter: item.filter,
-            posts: item.Posts,
-            error: item.error,
-          })),
-    [
-      isLoading,
-      skeletonCatalog,
-      homeData,
-      provider.value,
-      provider.source?.author,
-    ],
-  );
+        : universal.rows.map(row => ({
+            key: 'gamma:all:' + row.key,
+            isLoading: row.isLoading,
+            title: row.title,
+            filter: row.filter,
+            posts: row.posts,
+            error: row.error,
+            providerValue: row.providerValue,
+            mixed: !row.providerValue,
+          }));
+    }
+    return isLoading
+      ? skeletonCatalog.map((item, index) => ({
+          key: JSON.stringify([
+            provider.source?.author,
+            provider.value,
+            item.filter,
+            index,
+          ]),
+          isLoading: true,
+          title: item.title,
+          filter: item.filter,
+          posts: EMPTY_POSTS,
+        }))
+      : homeData.map((item, index) => ({
+          key: JSON.stringify([
+            provider.source?.author,
+            provider.value,
+            item.filter,
+            index,
+          ]),
+          isLoading: !!item.isLoading,
+          title: item.title,
+          filter: item.filter,
+          posts: item.Posts,
+          error: item.error,
+        }));
+  }, [
+    allMode,
+    universal.isLoading,
+    universal.rows,
+    isLoading,
+    skeletonCatalog,
+    homeData,
+    provider.value,
+    provider.source?.author,
+  ]);
 
-  const staged = useStagedHomeRows(rows, JSON.stringify([
+  const staged = useStagedHomeRows(rows, allMode ? 'gamma:all:' + providersKey : JSON.stringify([
     provider.source?.author, provider.source?.url, provider.value, provider.version,
   ]), !isTV, isFocused);
   const providerValue = provider?.value;
@@ -306,14 +372,16 @@ const Home = ({}: Props) => {
         title={item.title}
         posts={item.posts}
         filter={item.filter}
-        providerValue={providerValue}
+        providerValue={allMode ? item.providerValue : providerValue}
         scrollKey={item.key}
         error={item.error}
         deferPosts={item.deferPosts}
         enableHoldPreview
+        showSeeAll={!item.mixed}
+        sourceNames={allMode ? sourceNames : undefined}
       />
     ),
-    [providerValue],
+    [providerValue, allMode, sourceNames],
   );
 
   const openDrawer = useCallback(() => {

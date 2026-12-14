@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, {createRef} from 'react';
-import {Platform, TouchableHighlight} from 'react-native';
+import {Platform, TouchableHighlight, View} from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import {Control} from '../Control';
 import {NullControl} from '../NullControl';
@@ -57,12 +57,28 @@ export const PlayPause = ({
         {buffering ? (
           <Loader color={primaryColor} />
         ) : (
-          <MaterialIcons
-            name={paused ? 'play-arrow' : 'pause'}
-            size={70 * controlScale}
-            color="rgba(255,255,255,0.94)"
-            style={Platform.isTV && paused ? {marginLeft: 4} : undefined}
-          />
+          // GammaTV: a filled blue circle with a soft glow behind the icon.
+          <View
+            style={{
+              alignItems: 'center',
+              backgroundColor: primaryColor || '#3D8BFF',
+              borderRadius: 42 * controlScale,
+              elevation: 10,
+              height: 84 * controlScale,
+              justifyContent: 'center',
+              shadowColor: primaryColor || '#3D8BFF',
+              shadowOffset: {width: 0, height: 0},
+              shadowOpacity: 0.7,
+              shadowRadius: 18,
+              width: 84 * controlScale,
+            }}>
+            <MaterialIcons
+              name={paused ? 'play-arrow' : 'pause'}
+              size={54 * controlScale}
+              color="#FFFFFF"
+              style={paused ? {marginLeft: 4 * controlScale} : undefined}
+            />
+          </View>
         )}
       </Control>
     </AnimatedView>

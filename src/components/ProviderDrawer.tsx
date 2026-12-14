@@ -19,6 +19,8 @@ import {StyleSheet as DrawerStyleSheet} from 'react-native';
 import useThemeStore from '../lib/zustand/themeStore';
 import useNavigationPreferencesStore from '../lib/zustand/navigationPreferencesStore';
 import {isLightHex} from '../theme/seeds';
+import useGammaHomeStore from '../gamma/homePreferencesStore';
+import {Pressable} from 'react-native';
 
 interface ProviderDrawerProps {
   onClose: () => void;
@@ -37,9 +39,14 @@ const ProviderDrawer = ({
   const provider = useBrowsingProvider();
   const setProvider = useContentStore(state => state.setProvider);
   const installedProviders = useVisibleInstalledProviders();
-  const hasSelectedProvider = installedProviders.some(
-    item => item.value === provider.value,
-  );
+  // GammaTV: "All providers" mixes every provider's home rows.
+  const universalHome = useGammaHomeStore(state => state.universalHome);
+  const setUniversalHome = useGammaHomeStore(state => state.setUniversalHome);
+  const canMix = installedProviders.length >= 2;
+  const allSelected = canMix && universalHome;
+  const hasSelectedProvider =
+    !allSelected &&
+    installedProviders.some(item => item.value === provider.value);
   const colors = useM3Colors();
   const blurSetting = useThemeStore(state => state.blurEnabled);
   const blurStrength = useThemeStore(state => state.blurStrength);
@@ -64,11 +71,56 @@ const ProviderDrawer = ({
       if (Date.now() - mountTimeRef.current < 350) return;
       if (onSelectProvider) onSelectProvider(item);
       else {
+        setUniversalHome(false);
         setProvider(item);
         onClose();
       }
     },
-    [setProvider, onClose, onSelectProvider],
+    [setProvider, onClose, onSelectProvider, setUniversalHome],
+  );
+
+  const handleSelectAll = React.useCallback(() => {
+    if (Date.now() - mountTimeRef.current < 350) return;
+    setUniversalHome(true);
+    onClose();
+  }, [setUniversalHome, onClose]);
+
+  const renderAllRow = (focused: boolean) => (
+    <View style={{alignItems: 'center', flexDirection: 'row', flex: 1}}>
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: primary,
+          borderRadius: 8,
+          height: 28,
+          justifyContent: 'center',
+          width: 28,
+        }}>
+        <MaterialIcons name="apps" size={18} color={colors.onPrimary} />
+      </View>
+      <View style={{flex: 1, marginLeft: 10}}>
+        <Text
+          style={{
+            color:
+              focused || allSelected
+                ? colors.onSecondaryContainer
+                : colors.onSurface,
+            fontSize: 16.5,
+            fontWeight: focused || allSelected ? '700' : '600',
+          }}>
+          All providers
+        </Text>
+        <Text
+          style={{
+            color: colors.onSurfaceVariant,
+            fontSize: 12.5,
+            marginTop: 1,
+          }}>
+          {installedProviders.length} sources, each title once
+        </Text>
+      </View>
+      {allSelected && <MaterialIcons name="check" size={22} color={primary} />}
+    </View>
   );
 
   useEffect(() => {
@@ -163,21 +215,73 @@ const ProviderDrawer = ({
           showsVerticalScrollIndicator={false}
           className="flex-1 px-2"
           contentContainerStyle={{paddingBottom: Math.max(64, floatingTabBarInset)}}>
+          {isTV && canMix ? (
+            <TVFocusable
+              ref={firstProviderRef}
+              onLayout={() => setFirstProviderNode(findNodeHandle(firstProviderRef.current))}
+              nextFocusUp={closeNode}
+              hasTVPreferredFocus={allSelected}
+              onPress={handleSelectAll}
+              borderRadius={12}
+              focusScale={1.03}
+              focusBorderColor={focusBorderColor}
+              style={{
+                alignItems: 'center',
+                backgroundColor: allSelected
+                  ? colors.secondaryContainer
+                  : colors.surfaceContainer,
+                borderRadius: 12,
+                flexDirection: 'row',
+                marginBottom: 8,
+                marginVertical: 3,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+              }}>
+              {({focused}) => renderAllRow(focused)}
+            </TVFocusable>
+          ) : null}
+          {!isTV && canMix ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="All providers"
+              onPress={handleSelectAll}
+              style={({pressed}) => ({
+                alignItems: 'center',
+                backgroundColor: allSelected
+                  ? colors.secondaryContainer
+                  : colors.surfaceContainer,
+                borderColor: allSelected ? primary : 'transparent',
+                borderRadius: 14,
+                borderWidth: 1.5,
+                flexDirection: 'row',
+                marginBottom: 10,
+                marginTop: 8,
+                opacity: pressed ? 0.85 : 1,
+                paddingHorizontal: 12,
+                paddingVertical: 11,
+              })}>
+              {renderAllRow(false)}
+            </Pressable>
+          ) : null}
           {/* TV keeps a plain list: rows are picked with the remote. */}
           {isTV &&
             installedProviders.map((item, index) => {
-              const isSelected = provider.value === item.value;
+              const isSelected =
+                !allSelected && provider.value === item.value;
               // One preferred item only: the selected provider, else the first.
-              const isPreferred = hasSelectedProvider
-                ? isSelected
-                : index === 0;
+              const isPreferred = allSelected
+                ? false
+                : hasSelectedProvider
+                  ? isSelected
+                  : index === 0;
+              const isFirst = index === 0 && !canMix;
 
               return (
                 <TVFocusable
                   key={item.value}
-                  ref={index === 0 ? firstProviderRef : undefined}
-                  onLayout={index === 0 ? () => setFirstProviderNode(findNodeHandle(firstProviderRef.current)) : undefined}
-                  nextFocusUp={index === 0 ? closeNode : undefined}
+                  ref={isFirst ? firstProviderRef : undefined}
+                  onLayout={isFirst ? () => setFirstProviderNode(findNodeHandle(firstProviderRef.current)) : undefined}
+                  nextFocusUp={isFirst ? closeNode : undefined}
                   hasTVPreferredFocus={isPreferred}
                   onPress={() => handleSelectProvider(item)}
                   borderRadius={12}
@@ -235,7 +339,7 @@ const ProviderDrawer = ({
           {!isTV && (
             <ReorderableProviderList
               providers={installedProviders}
-              selectedValue={provider.value}
+              selectedValue={allSelected ? '' : provider.value}
               primary={primary}
               onSelect={handleSelectProvider}
             />
