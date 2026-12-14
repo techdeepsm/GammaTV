@@ -262,7 +262,9 @@ export const checkForUpdate = async (
     const data = selectUpdate(releases, localVersion ?? '', beta, isTV);
     if (data) {
       Toast.show('New update available', Toast.SHORT);
-      const targetKeyword = isTV ? 'tv' : 'mobile';
+      // GammaTV: match "-tv-" or "-mobile-" so the "tv" in the app's name never
+      // makes a phone and a TV pick each other's APK.
+      const targetKeyword = isTV ? '-tv-' : '-mobile-';
       const apkAssets = data.assets?.filter((asset: any) =>
         asset.name?.endsWith('.apk') && asset.browser_download_url,
       );
