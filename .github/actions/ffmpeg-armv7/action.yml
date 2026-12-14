@@ -3,7 +3,7 @@ description: Build and cache the missing 32-bit HTTPS native libraries from pinn
 runs:
   using: composite
   steps:
-    - uses: actions/cache@v4
+    - uses: actions/cache/restore@v4
       id: ffmpeg
       with:
         path: .native/ffmpeg-armv7
@@ -16,5 +16,21 @@ runs:
         sdk_root="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
         "$sdk_root/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'ndk;27.2.12479018'
         ANDROID_SDK_ROOT="$sdk_root" ANDROID_NDK_ROOT="$sdk_root/ndk/27.2.12479018" bash scripts/build-ffmpeg-armv7.sh
+    # The build script keeps its source and build tree in a temp folder (several GB).
+    # It isn't needed once the libraries are in .native/, and leaving it there filled
+    # the runner's disk during the APK build.
+    - if: steps.ffmpeg.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        rm -rf -- "${TMPDIR:-/tmp}"/vega-ffmpeg-armv7.*
+        sudo apt-get clean
+        df -h / | tail -1
+    # Save straight away, so a later failure in the same run doesn't throw away the
+    # long FFmpeg build (a plain cache step only saves at the end of a green job).
+    - if: steps.ffmpeg.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: .native/ffmpeg-armv7
+        key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
     - shell: bash
       run: python3 scripts/check-ffmpeg-abis.py .native/ffmpeg-armv7 --abis armeabi-v7a
