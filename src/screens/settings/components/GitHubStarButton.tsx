@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {socialLinks} from '../../../lib/constants';
+import {getAppName, getRepoUrl} from '../../../gamma/brand';
 import {settingsStorage} from '../../../lib/storage';
 import {useTVFocusBorderColor} from '../../../lib/tv/useTVFocusBorderColor';
 import {useM3Colors} from '../../../theme/M3PaletteContext';
@@ -59,7 +60,7 @@ const GitHubStarButton = ({primary}: GitHubStarButtonProps) => {
     }
 
     await new Promise(resolve => setTimeout(resolve, 520));
-    await Linking.openURL(socialLinks.github);
+    await Linking.openURL(getRepoUrl() || socialLinks.github);
     setCelebrating(false);
   };
 
@@ -73,7 +74,7 @@ const GitHubStarButton = ({primary}: GitHubStarButtonProps) => {
       onLayout={isTV ? () => setButtonHandle(findNodeHandle(buttonRef.current)) : undefined}
       nextFocusDown={isTV ? buttonHandle ?? undefined : undefined}
       accessibilityRole="button"
-      accessibilityLabel="Star Vega on GitHub"
+      accessibilityLabel={`Star ${getAppName()} on GitHub`}
       focusable={isTV ? true : undefined}
       isTVSelectable={isTV ? true : undefined}
       onFocus={isTV ? () => setIsFocused(true) : undefined}
@@ -117,7 +118,7 @@ const GitHubStarButton = ({primary}: GitHubStarButtonProps) => {
             </Animated.Text>
           ) : (
             <AppText role="bodyLarge" style={{color: colors.onSurface}}>
-              Star Vega on GitHub
+              {`Star ${getAppName()} on GitHub`}
             </AppText>
           )}
         </View>

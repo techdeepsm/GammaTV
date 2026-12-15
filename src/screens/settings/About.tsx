@@ -32,12 +32,13 @@ import {
   clearLogs,
 } from '../../lib/logging/vegaLog';
 import {selectUpdate, type AppRelease} from '../../lib/services/appUpdateReleases';
-import {getAppName, getUpdateRepo} from '../../gamma/brand';
+import {getAppName, getRepoUrl, getUpdateRepo} from '../../gamma/brand';
 import {
   checkForOtaUpdate,
   getInstalledOtaMetadata,
   showInstalledOtaDetails,
 } from '../../lib/services/otaUpdateService';
+import {updateDialogMessage} from '../../gamma/updateNotes';
 import {useRemoteStore} from '../../lib/remote/remoteStore';
 
 const deletePartialFile = async (filePath: string) => {
@@ -292,14 +293,14 @@ export const checkForUpdate = async (
       // GammaTV: always download and install inside the app. GitHub is only
       // offered when the release has no APK for this device.
       showAppDialog({
-        title: `Update v${localVersion} -> ${data.tag_name}`,
-        message: data.body ?? '',
+        title: 'Update available',
+        message: updateDialogMessage(data.body, data.tag_name),
         messageFormat: 'markdown',
         actions: apkAsset
           ? [
-              {label: 'Later'},
+              {label: 'Not now'},
               {
-                label: 'Download and install',
+                label: 'Update now',
                 variant: 'primary',
                 dismissOnPress: false,
                 onPress: () => void downloadUpdate(apkAsset.browser_download_url, apkAsset.name),
@@ -506,7 +507,7 @@ const About = ({navigation}: any) => {
         <SettingsSection title="App">
           {Platform.OS === 'ios' && <SettingsRow title="Playback components"
             description="AetherEngine 7.77.0 · LGPL-3.0; FFmpeg · LGPL; libdovi and Anime4K · MIT"
-            icon="file-document-outline" onPress={() => Linking.openURL('https://github.com/vega-org/vega-app/tree/main/licenses')} />}
+            icon="file-document-outline" onPress={() => Linking.openURL(`${getRepoUrl() || 'https://github.com/vega-org/vega-app'}/tree/main/licenses`)} />}
 
           <SettingsRow
             title="Version"

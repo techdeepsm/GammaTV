@@ -1,12 +1,11 @@
-New premium home
-- New look for the home screen on phone and TV, made for GammaTV.
+**New premium home**
+- A new home screen for phone and TV, made for GammaTV.
 - GammaTV logo at the top, with a provider button and search. TV also shows the time.
-- Featured banner: a taller picture, a "Featured" label, the rating in gold, the type and genres on one line, a white Watch now button and a My list button.
+- Featured banner: a taller picture, the rating in gold, a white Watch now button and a My list button.
 - Continue watching: wide cards with a play badge, a progress bar and the time left.
-- The first row shows as a numbered Top 10.
-- Cleaner row headings with a simple See all link.
+- The first row is now a numbered Top 10.
 
-Updates
-- Updates download and install inside the app. No trip to GitHub.
-- If the app can't reach the releases, it now says why.
-- Each release now lists what changed.
+**Updates**
+- Updates download and install inside the app.
+- The update box lists what's new in each version.
+- The GitHub star button now points to GammaTV.

@@ -254,20 +254,20 @@ jobs:
           cd src
           prev=$(git tag --list 'v*-gamma.*' --sort=-v:refname | head -n 1 || true)
           {
-            echo "What's new"
+            echo "### What's new"
             echo
             if [ -s release-notes.txt ]; then
               cat release-notes.txt
               echo
             fi
-            echo "All changes since ${prev:-the first release}"
+            echo "### All changes since ${prev:-the first release}"
             if [ -n "$prev" ]; then
               git log --no-merges --format='- %s' "$prev..HEAD"
             else
               git log --no-merges --format='- %s' -n 20
             fi
             echo
-            echo "Install"
+            echo "### Install"
             echo "- TV: $TV_FILE"
             echo "- Phone or tablet: $MOBILE_FILE"
             echo "- Or open About & updates > Check for updates in the app."
