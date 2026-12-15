@@ -250,6 +250,15 @@ export const checkForUpdate = async (
       setUpdateLoading(false);
       return false;
     }
+    if (res.status === 404) {
+      // GammaTV: GitHub answers 404 when the releases repo is private or
+      // has no releases, so say that instead of a bare failure.
+      if (showToast) {
+        Toast.show('Update source is private or has no releases yet', Toast.LONG);
+      }
+      setUpdateLoading(false);
+      return false;
+    }
     if (!res.ok) {
       throw new Error(`GitHub release check failed with status ${res.status}`);
     }
@@ -280,15 +289,17 @@ export const checkForUpdate = async (
           });
         },
       };
+      // GammaTV: always download and install inside the app. GitHub is only
+      // offered when the release has no APK for this device.
       showAppDialog({
         title: `Update v${localVersion} -> ${data.tag_name}`,
         message: data.body ?? '',
         messageFormat: 'markdown',
-        actions: autoDownload && apkAsset
+        actions: apkAsset
           ? [
-              githubAction,
+              {label: 'Later'},
               {
-                label: 'Download',
+                label: 'Download and install',
                 variant: 'primary',
                 dismissOnPress: false,
                 onPress: () => void downloadUpdate(apkAsset.browser_download_url, apkAsset.name),
