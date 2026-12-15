@@ -20,20 +20,26 @@ export const whatsNew = (body?: string | null): string => {
   return kept.join('\n');
 };
 
+const deviceLine = (target: 'tv' | 'mobile', installed?: 'tv' | 'mobile') => {
+  if (installed && installed !== target) {
+    return target === 'tv'
+      ? 'You have the phone version on a TV, so this update switches you to the TV version.'
+      : 'You have the TV version on a phone, so this update switches you to the phone version.';
+  }
+  return target === 'tv'
+    ? 'This is a TV, so it downloads the TV version.'
+    : 'This is a phone, so it downloads the phone version.';
+};
+
 export const updateDialogMessage = (
   body: string | null | undefined,
   newVersion: string,
   target?: 'tv' | 'mobile',
+  installed?: 'tv' | 'mobile',
 ): string =>
   [
     `GammaTV ${newVersion.replace(/^v/i, 'v')} is ready to install.`,
-    ...(target
-      ? [
-          target === 'tv'
-            ? 'This is the TV app, so it downloads the TV version.'
-            : 'This is the phone app, so it downloads the phone version.',
-        ]
-      : []),
+    ...(target ? [deviceLine(target, installed)] : []),
     '',
     "**What's new**",
     whatsNew(body),

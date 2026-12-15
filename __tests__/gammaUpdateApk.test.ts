@@ -21,6 +21,12 @@ describe('pickUpdateApk', () => {
     expect(pickUpdateApk(undefined, 'tv')).toBeUndefined();
   });
 
+  it('says when the update switches a TV from the phone version', () => {
+    expect(updateDialogMessage('', 'v1', 'tv', 'mobile')).toContain('switches you to the TV version');
+    expect(updateDialogMessage('', 'v1', 'mobile', 'tv')).toContain('switches you to the phone version');
+    expect(updateDialogMessage('', 'v1', 'tv', 'tv')).not.toContain('switches');
+  });
+
   it('says which version the dialog downloads', () => {
     expect(updateDialogMessage('', 'v1', 'tv')).toContain('downloads the TV version');
     expect(updateDialogMessage('', 'v1', 'mobile')).toContain('downloads the phone version');

@@ -34,12 +34,17 @@ import {
 import {pickUpdateApk, selectUpdate, type AppRelease, type UpdateTarget} from '../../lib/services/appUpdateReleases';
 import {getEmbeddedAppExtra} from '../../lib/appBuildConfig';
 
-// GammaTV: which APK this app updates to, from how it was built. Builds made
+// GammaTV: which version is installed, from how it was built. Builds made
 // before the TV flag was baked in fall back to the device type.
-const getUpdateTarget = (): UpdateTarget => {
+const getInstalledVersion = (): UpdateTarget => {
   const builtForTV = getEmbeddedAppExtra().isTV;
   return (typeof builtForTV === 'boolean' ? builtForTV : isTV) ? 'tv' : 'mobile';
 };
+
+// GammaTV: which APK to update to. Android says whether this device is a TV,
+// so a phone version installed on a TV moves to the TV version on its next
+// update, and the other way round. Both versions share one package and key.
+const getUpdateTarget = (): UpdateTarget => (isTV ? 'tv' : 'mobile');
 import {getAppName, getRepoUrl, getUpdateRepo} from '../../gamma/brand';
 import {
   checkForOtaUpdate,
@@ -296,7 +301,7 @@ export const checkForUpdate = async (
       // offered when the release has no APK for this device.
       showAppDialog({
         title: 'Update available',
-        message: updateDialogMessage(data.body, data.tag_name, updateTarget),
+        message: updateDialogMessage(data.body, data.tag_name, updateTarget, getInstalledVersion()),
         messageFormat: 'markdown',
         actions: apkAsset
           ? [
@@ -513,7 +518,7 @@ const About = ({navigation}: any) => {
 
           <SettingsRow
             title="Version"
-            description={`${getAppName()} ${Application.nativeApplicationVersion || ''} · ${getUpdateTarget() === 'tv' ? 'TV version' : 'Phone version'}`}
+            description={`${getAppName()} ${Application.nativeApplicationVersion || ''} · ${getInstalledVersion() === 'tv' ? 'TV version' : 'Phone version'}`}
             icon="information-outline"
             divider={isPlayStore}
             trailing={<View />}
