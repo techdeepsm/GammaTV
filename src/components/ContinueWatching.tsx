@@ -8,7 +8,8 @@ import ReactNativeHapticFeedback, {
   HapticFeedbackTypes,
 } from 'react-native-haptic-feedback';
 import type {HomeStackParamList, RootStackParamList} from '../App';
-import {useImageAccent} from '../lib/hooks/useImageAccent';
+import {formatTimeLeft} from '../gamma/GammaHomeUI';
+import {getBrandAccent} from '../gamma/brand';
 import {resolveContinueWatchingOfflinePlayback} from '../lib/player/offlineContinueWatching';
 import {getContinueWatchingRow} from '../lib/player/upNext';
 import {settingsStorage} from '../lib/storage';
@@ -41,54 +42,44 @@ interface ContinueWatchingCardProps {
 
 const ContinueWatchingCard = ({
   item,
-  width = 124,
+  width = isTV ? 280 : 200,
   selected = false,
   selectionMode = false,
   onOpen,
   onLongPress,
 }: ContinueWatchingCardProps) => {
-  const colors = useM3Colors();
-  const poster = item.poster || item.background;
+  // GammaTV premium home: wide cards with the scene art, a play badge, the
+  // progress bar inside the picture and the time left underneath.
+  const wide = item.background || item.poster;
   const episodeTitle =
     item.episodeTitle ||
     (item.episode?.title && item.episode.title !== item.title
       ? item.episode.title
       : undefined);
-  const progressColor = useImageAccent(poster, colors.primary);
   const progress =
     item.duration > 0
       ? Math.min(100, Math.max(0, (item.position / item.duration) * 100))
       : 0;
+  const timeLeft = formatTimeLeft(item.position, item.duration);
+  const subtitle = [episodeTitle, timeLeft].filter(Boolean).join(' · ');
 
   return (
     <View style={{width, overflow: 'visible'}}>
       <MediaPosterCard
         title={item.title}
-        subtitle={episodeTitle}
-        poster={poster}
+        subtitle={subtitle || undefined}
+        poster={wide}
         width={width}
+        aspectRatio={16 / 9}
+        borderRadius={14}
+        progress={progress}
+        progressColor={getBrandAccent()}
+        playBadge={!selectionMode}
         selected={selected}
         selectionMode={selectionMode}
         onPress={() => onOpen(item)}
         onLongPress={() => onLongPress(item)}
       />
-      <View
-        style={{
-          backgroundColor: colors.surfaceContainerHighest,
-          borderRadius: 2,
-          height: 3,
-          marginTop: selected ? 4 : 7,
-          overflow: 'hidden',
-          width: '100%',
-        }}>
-        <View
-          style={{
-            backgroundColor: progressColor,
-            height: 3,
-            width: `${progress}%`,
-          }}
-        />
-      </View>
     </View>
   );
 };
@@ -438,7 +429,7 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
           paddingHorizontal: 20,
           overflow: 'visible',
         }}
-        ItemSeparatorComponent={() => <View style={{width: 14}} />}
+        ItemSeparatorComponent={() => <View style={{width: isTV ? 20 : 12}} />}
         renderItem={({item}) => (
           <ContinueWatchingCard
             item={item}

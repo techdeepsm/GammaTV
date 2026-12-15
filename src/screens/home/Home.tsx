@@ -28,7 +28,7 @@ import SoftTopBlur from '../../components/ui/SoftTopBlur';
 import Animated, {useAnimatedStyle, useSharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import HomeProviderSearch from '../../components/HomeProviderSearch';
-import HeroOptimized, {HeroTopButton} from '../../components/Hero';
+import HeroOptimized, {HERO_HEIGHT, HeroTopButton} from '../../components/Hero';
 import useContentStore from '../../lib/zustand/contentStore';
 import useHeroStore from '../../lib/zustand/herostore';
 import {syncFromSharedFolder} from '../../lib/sync/syncService';
@@ -119,7 +119,7 @@ const Home = ({}: Props) => {
   const gammaHeroStyle = useGammaHomeStore(state => state.heroStyle);
   const {height: windowHeight} = useWindowDimensions();
   const heroHeight =
-    isTV && gammaHeroStyle === 'cinematic' ? cinematicHeroHeight(windowHeight) : 410;
+    isTV && gammaHeroStyle === 'cinematic' ? cinematicHeroHeight(windowHeight) : HERO_HEIGHT;
   const showContinueWatching = useNavigationPreferencesStore(
     state => state.showContinueWatching,
   );
@@ -365,9 +365,20 @@ const Home = ({}: Props) => {
     provider.source?.author, provider.source?.url, provider.value, provider.version,
   ]), !isTV, isFocused);
   const providerValue = provider?.value;
+  // GammaTV premium home: the first loaded row shows as a numbered Top 10.
+  const rankRowKey = useMemo(
+    () => {
+      const first = staged.rows[0];
+      return first && !first.isLoading && !first.error && first.posts.length >= 5
+        ? first.key
+        : undefined;
+    },
+    [staged.rows],
+  );
   const renderRow = useCallback(
     ({item}: {item: HomeRow}) => (
       <Slider
+        rankRow={item.key === rankRowKey}
         isLoading={item.isLoading}
         title={item.title}
         posts={item.posts}
@@ -381,7 +392,7 @@ const Home = ({}: Props) => {
         sourceNames={allMode ? sourceNames : undefined}
       />
     ),
-    [providerValue, allMode, sourceNames],
+    [providerValue, allMode, sourceNames, rankRowKey],
   );
 
   const openDrawer = useCallback(() => {

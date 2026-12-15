@@ -72,6 +72,15 @@ import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 
 import HomeProviderSearch from './HomeProviderSearch';
 import useGammaHomeStore, {cinematicHeroHeight} from '../gamma/homePreferencesStore';
+import {useVisibleInstalledProviders} from '../lib/hooks/useVisibleProviders';
+import {getBrandAccent} from '../gamma/brand';
+import {
+  GAMMA_GOLD,
+  GammaClock,
+  GammaEyebrow,
+  GammaWordmark,
+  GlassPill,
+} from '../gamma/GammaHomeUI';
 
 interface HeroProps {
   externalControls?: boolean;
@@ -97,18 +106,6 @@ const hexToRgba = (hex: string, alpha: number): string => {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
-const getReadableContentColor = (backgroundColor: string) => {
-  const hex = backgroundColor.replace('#', '').slice(0, 6);
-  if (hex.length !== 6) {
-    return '#211F1E';
-  }
-  const red = parseInt(hex.slice(0, 2), 16);
-  const green = parseInt(hex.slice(2, 4), 16);
-  const blue = parseInt(hex.slice(4, 6), 16);
-  return (red * 299 + green * 587 + blue * 114) / 1000 > 145
-    ? '#211F1E'
-    : '#FFFFFF';
-};
 
 // Kept outside the component: React Compiler cannot compile a component whose
 // try block contains conditional expressions.
@@ -122,7 +119,7 @@ const extractHeroAccentColor = async (
   return accent ? mixHex(accent, '#FFFFFF', 0.72) : undefined;
 };
 
-const HERO_HEIGHT = 410;
+export const HERO_HEIGHT = 460;
 const HERO_CONTENT_BOTTOM = 22;
 const MIN_POSTER_HEIGHT = 110;
 
@@ -250,7 +247,7 @@ const Hero = memo(
     const [logoFailed, setLogoFailed] = useState(false);
     const [searchActive, setSearchActive] = useState(false);
     const [libraryItem, setLibraryItem] = useState<WatchList | null>(null);
-    const [searchButtonColor, setSearchButtonColor] = useState('#FFFFFF');
+    const [, setSearchButtonColor] = useState('#FFFFFF');
     const [loadedImageUri, setLoadedImageUri] = useState('');
     const [failedImageUri, setFailedImageUri] = useState('');
     const hamburgerRef = useRef<View>(null);
@@ -301,6 +298,9 @@ const Hero = memo(
     ]);
 
     const provider = useBrowsingProvider();
+    const visibleProviders = useVisibleInstalledProviders();
+    const universalHome = useGammaHomeStore(state => state.universalHome);
+    const allProviders = universalHome && visibleProviders.length >= 2;
     const heroes = useHeroStore(state => state.heroes);
     const isFocused = useIsFocused();
     const appActive = useAppActive();
@@ -512,19 +512,28 @@ const Hero = memo(
           fadeColor,
         ]
       : [
-          'rgba(0,0,0,0.2)',
-          'rgba(0,0,0,0.08)',
-          'rgba(0,0,0,0.72)',
+          'rgba(10,16,34,0.55)',
+          'rgba(10,16,34,0)',
+          'rgba(10,16,34,0)',
+          hexToRgba(fadeColor, 0.85),
           fadeColor,
         ];
     const gradientLocations = isLight
       ? [0, 0.24, 0.56, 0.82, 1]
-      : [0, 0.28, 0.7, 1];
-    const watchNowColor =
-      isLight && searchButtonColor === IMAGE_COLOR_FALLBACK
-        ? colors.primary
-        : searchButtonColor;
-
+      : [0, 0.22, 0.45, 0.8, 1];
+    // GammaTV premium home: one quiet line under the title.
+    const metaColor = isLight && !cinematic ? colors.onSurfaceVariant : 'rgba(255,255,255,0.8)';
+    const kind = /series|show|tv/i.test(String(heroData?.type || ''))
+      ? 'Series'
+      : /movie|film/i.test(String(heroData?.type || ''))
+        ? 'Movie'
+        : '';
+    const metaParts = [kind, ...genres].filter(Boolean);
+    const heroSourceName = allProviders
+      ? visibleProviders.find(item => item.value === heroProvider)?.display_name
+      : undefined;
+    const eyebrow = heroSourceName ? `Featured on ${heroSourceName}` : 'Featured';
+    
     return (
       <GestureDetector gesture={swipeGesture}>
         <View
@@ -623,41 +632,45 @@ const Hero = memo(
             style={{
               alignItems: 'center',
               flexDirection: 'row',
-              justifyContent: showMenuButton ? 'space-between' : 'flex-end',
-              left: isTV ? 24 : 16,
+              justifyContent: 'space-between',
+              left: isTV ? 56 : 16,
               position: 'absolute',
-              right: isTV ? 48 : 16,
-              top: insets.top + (isTV ? 16 : 6),
+              right: isTV ? 56 : 16,
+              top: insets.top + (isTV ? 24 : 10),
               zIndex: 30,
             }}>
-            {showMenuButton ? (
-              <HeroTopButton
-                ref={hamburgerRef}
-                onLayout={updateHamburgerNode}
-                icon="menu"
-                iconColor={searchButtonColor}
-                label="Open provider drawer"
-                disabled={isDrawerOpen}
-                hasTVPreferredFocus={isTV && !isDrawerOpen}
+            <GammaWordmark size={isTV ? 20 : 18} />
+            <View style={{alignItems: 'center', flexDirection: 'row', gap: isTV ? 14 : 8}}>
+              {showMenuButton ? (
+                <GlassPill
+                  ref={hamburgerRef}
+                  onLayout={updateHamburgerNode}
+                  icon="view-grid-outline"
+                  trailingIcon="chevron-down"
+                  label={allProviders ? (isTV ? 'All providers' : 'All') : provider.display_name}
+                  accessibilityLabel="Choose provider"
+                  disabled={isDrawerOpen}
+                  hasTVPreferredFocus={isTV && !isDrawerOpen}
+                  nextFocusRight={searchNode ?? undefined}
+                  nextFocusDown={watchNowNode ?? undefined}
+                  nextFocusUp={effectiveHamburgerNode ?? undefined}
+                  onPress={onOpenDrawer}
+                />
+              ) : null}
+              <GlassPill
+                ref={searchRef}
+                onLayout={updateSearchNode}
+                icon="magnify"
+                accessibilityLabel={`Search in ${provider.display_name}`}
+                hasTVPreferredFocus={isTV && !isDrawerOpen && !showMenuButton}
+                nextFocusLeft={effectiveHamburgerNode ?? undefined}
                 nextFocusRight={searchNode ?? undefined}
                 nextFocusDown={watchNowNode ?? undefined}
-                nextFocusUp={effectiveHamburgerNode ?? undefined}
-                onPress={onOpenDrawer}
+                nextFocusUp={searchNode ?? undefined}
+                onPress={() => setSearchActive(true)}
               />
-            ) : null}
-            <HeroTopButton
-              ref={searchRef}
-              onLayout={updateSearchNode}
-              icon="magnify"
-              iconColor={searchButtonColor}
-              label={`Search in ${provider.display_name}`}
-              hasTVPreferredFocus={isTV && !isDrawerOpen && !showMenuButton}
-              nextFocusLeft={effectiveHamburgerNode ?? undefined}
-              nextFocusRight={searchNode ?? undefined}
-              nextFocusDown={watchNowNode ?? undefined}
-              nextFocusUp={searchNode ?? undefined}
-              onPress={() => setSearchActive(true)}
-            />
+              {isTV ? <GammaClock active={isVisible && isFocused && appActive} /> : null}
+            </View>
           </TVFocusGuide>}
 
           <Animated.View
@@ -675,8 +688,8 @@ const Hero = memo(
               position: 'absolute',
               right: viewportWidth * 0.44,
             } : {
-              alignItems: 'center',
-              bottom: HERO_CONTENT_BOTTOM,
+              alignItems: 'flex-start',
+              bottom: HERO_CONTENT_BOTTOM + 14,
               left: 20,
               position: 'absolute',
               right: 20,
@@ -685,7 +698,10 @@ const Hero = memo(
               <Animated.View
                 key={hero?.link || 'empty'}
                 entering={FadeIn.duration(350)}
-                style={{alignItems: cinematic ? 'flex-start' : 'center', width: '100%'}}>
+                style={{alignItems: 'flex-start', width: '100%'}}>
+                <View style={{marginBottom: cinematic ? 12 : 8}}>
+                  <GammaEyebrow text={eyebrow} size={cinematic ? 13 : 12} />
+                </View>
                 {heroData?.logo && !logoFailed ? (
                   <Image
                     source={{uri: heroData.logo}}
@@ -696,77 +712,52 @@ const Hero = memo(
                       cinematic
                         ? {height: 96, width: 300}
                         : posterLike
-                          ? {height: 60, width: 210}
-                          : {height: 94, width: 280}
+                          ? {height: 56, width: 200}
+                          : {height: 84, width: 250}
                     }
                   />
                 ) : heroData?.title || hero?.title ? (
                   <AppText
                     numberOfLines={cinematic ? 2 : posterLike ? 1 : 2}
-                    role={cinematic ? 'displaySmallEmphasized' : posterLike ? 'titleLargeEmphasized' : 'headlineLarge'}
+                    role={cinematic ? 'displaySmallEmphasized' : posterLike ? 'titleLargeEmphasized' : 'headlineLargeEmphasized'}
                     style={{
                       color: isLight && !cinematic ? colors.onBackground : '#FFFFFF',
-                      maxWidth: cinematic ? 620 : 300,
-                      textAlign: cinematic ? 'left' : 'center',
+                      letterSpacing: -0.5,
+                      maxWidth: cinematic ? 620 : 340,
+                      textAlign: 'left',
                     }}>
                     {heroData?.title || hero?.title}
                   </AppText>
                 ) : null}
 
-                {genres.length > 0 || (cinematic && heroData?.rating) ? (
+                {metaParts.length > 0 || heroData?.rating ? (
                   <View
                     style={{
+                      alignItems: 'center',
                       flexDirection: 'row',
                       flexWrap: 'wrap',
-                      gap: 8,
-                      justifyContent: cinematic ? 'flex-start' : 'center',
-                      marginTop: cinematic ? 14 : posterLike ? 6 : 10,
+                      marginTop: cinematic ? 12 : posterLike ? 6 : 10,
                     }}>
-                    {cinematic && heroData?.rating ? (
-                      <View
-                        style={{
-                          alignItems: 'center',
-                          backgroundColor: 'rgba(245, 197, 24, 0.16)',
-                          borderColor: 'rgba(245, 197, 24, 0.6)',
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          flexDirection: 'row',
-                          gap: 4,
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                        }}>
-                        <MaterialCommunityIcons name="star" size={14} color="#F5C518" />
-                        <AppText role="labelMediumEmphasized" style={{color: '#FFFFFF'}}>
-                          {String(heroData.rating).slice(0, 6)}
-                        </AppText>
-                      </View>
+                    {heroData?.rating ? (
+                      <AppText
+                        role={cinematic ? 'labelLargeEmphasized' : 'labelMediumEmphasized'}
+                        style={{color: GAMMA_GOLD, fontWeight: '800'}}>
+                        {`★ ${String(heroData.rating).slice(0, 4)}`}
+                        {metaParts.length > 0 ? (
+                          <AppText role={cinematic ? 'labelLarge' : 'labelMedium'} style={{color: metaColor}}>
+                            {'  ·  '}
+                          </AppText>
+                        ) : null}
+                      </AppText>
                     ) : null}
-                    {genres.map((genre: string) => (
-                      <View
-                        key={genre}
-                        style={{
-                          backgroundColor: isLight && !cinematic
-                            ? hexToRgba(colors.surfaceContainerHigh, 0.88)
-                            : 'rgba(32, 28, 28, 0.82)',
-                          borderColor: isLight && !cinematic
-                            ? colors.outlineVariant
-                            : 'rgba(255,255,255,0.24)',
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          paddingHorizontal: posterLike ? 8 : 10,
-                          paddingVertical: posterLike ? 3 : 6,
-                        }}>
-                        <AppText
-                          role={
-                            posterLike
-                              ? 'labelSmallEmphasized'
-                              : 'labelMediumEmphasized'
-                          }
-                          style={{color: isLight && !cinematic ? colors.onSurface : '#FFFFFF'}}>
-                          {genre}
-                        </AppText>
-                      </View>
-                    ))}
+                    {metaParts.length > 0 ? (
+                      <AppText
+                        role={cinematic ? 'labelLarge' : 'labelMedium'}
+                        numberOfLines={1}
+                        style={{color: metaColor, flexShrink: 1}}>
+                        {metaParts.join('  ·  ')}
+                      </AppText>
+                    ) : null}
                   </View>
                 ) : null}
                 {cinematic && heroData?.synopsis ? (
@@ -788,9 +779,9 @@ const Hero = memo(
               style={{
                 alignItems: 'center',
                 flexDirection: 'row',
-                gap: 12,
-                justifyContent: cinematic ? 'flex-start' : 'center',
-                marginTop: cinematic ? 22 : posterLike ? 10 : 14,
+                gap: cinematic ? 12 : 10,
+                justifyContent: 'flex-start',
+                marginTop: cinematic ? 22 : posterLike ? 12 : 16,
                 width: '100%',
               }}>
               {Platform.OS === 'ios' && !isTV ? (
@@ -831,20 +822,20 @@ const Hero = memo(
                 <Button
                   ref={watchNowRef}
                   onLayout={updateWatchNowNode}
-                  variant="filled"
-                  containerColor={watchNowColor}
-                  contentColor={getReadableContentColor(watchNowColor)}
+                  variant="white"
+                  containerColor="#FFFFFF"
+                  contentColor="#0A1022"
                   nextFocusUp={topFocusNode}
                   onPress={openDetails}>
                   Watch now
                 </Button>
               )}
               {showHeroLibraryButton && (
-                <HeroTopButton
-                  filled
+                <GlassPill
                   icon={inLibrary ? 'check' : 'plus'}
-                  iconColor="#FFFFFF"
-                  label={inLibrary ? 'Saved to Library' : 'Add to Library'}
+                  label={inLibrary ? 'Saved' : 'My list'}
+                  height={isTV ? 48 : 44}
+                  accessibilityLabel={inLibrary ? 'Saved to Library' : 'Add to Library'}
                   onPress={toggleLibrary}
                   nextFocusLeft={watchNowNode}
                   nextFocusUp={topFocusNode}
@@ -852,11 +843,10 @@ const Hero = memo(
               )}
               {cinematic && readyLinks.length > 1 ? (
                 // TV has no swipe, so the next hero is one button away.
-                <HeroTopButton
-                  filled
+                <GlassPill
                   icon="chevron-right"
-                  iconColor="#FFFFFF"
-                  label="Next featured title"
+                  height={48}
+                  accessibilityLabel="Next featured title"
                   onPress={() => step(1)}
                   nextFocusUp={topFocusNode}
                 />
@@ -871,9 +861,9 @@ const Hero = memo(
               importantForAccessibility="no-hide-descendants"
               style={{
                 ...(cinematic ? {left: 56} : {alignSelf: 'center' as const}),
-                bottom: cinematic ? 18 : 9,
+                bottom: cinematic ? 18 : 12,
                 flexDirection: 'row',
-                gap: 6,
+                gap: 5,
                 position: 'absolute',
               }}>
               {heroes.map((post, index) =>
@@ -883,15 +873,13 @@ const Hero = memo(
                     style={{
                       backgroundColor:
                         index === activeIndex
-                          ? isLight && !cinematic
-                            ? colors.onBackground
-                            : '#FFFFFF'
+                          ? getBrandAccent()
                           : isLight && !cinematic
                             ? 'rgba(0,0,0,0.28)'
-                            : 'rgba(255,255,255,0.4)',
-                      borderRadius: 3,
-                      height: 6,
-                      width: index === activeIndex ? 18 : 6,
+                            : 'rgba(255,255,255,0.35)',
+                      borderRadius: 2,
+                      height: 4,
+                      width: index === activeIndex ? 22 : 6,
                     }}
                   />
                 ) : null,

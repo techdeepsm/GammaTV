@@ -69,6 +69,12 @@ interface MediaPosterCardProps {
   cornerTag?: string;
   /** GammaTV: provider name shown at the bottom left (All providers home). */
   sourceTag?: string;
+  /** GammaTV Continue watching: 0 to 100, drawn as a bar along the bottom. */
+  progress?: number;
+  /** GammaTV Continue watching: a small play badge at the bottom left. */
+  playBadge?: boolean;
+  /** GammaTV: color of the progress bar. */
+  progressColor?: string;
   selected?: boolean;
   selectionMode?: boolean;
   hasTVPreferredFocus?: boolean;
@@ -121,6 +127,9 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
       tag,
       cornerTag,
       sourceTag,
+      progress,
+      playBadge = false,
+      progressColor,
       selected = false,
       selectionMode = false,
       hasTVPreferredFocus = false,
@@ -430,6 +439,49 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                         style={{color: '#CFE0FF', fontSize: 10, fontWeight: '700'}}>
                         {sourceTag}
                       </AppText>
+                    </View>
+                  ) : null}
+                  {playBadge ? (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: 10,
+                        bottom: progress != null ? 12 : 10,
+                        width: isTV ? 36 : 30,
+                        height: isTV ? 36 : 30,
+                        borderRadius: isTV ? 18 : 15,
+                        backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 6,
+                      }}>
+                      <MaterialCommunityIcons
+                        name="play"
+                        size={isTV ? 22 : 18}
+                        color="#0A1022"
+                      />
+                    </View>
+                  ) : null}
+                  {progress != null ? (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 4,
+                        backgroundColor: 'rgba(255, 255, 255, 0.18)',
+                        zIndex: 6,
+                      }}>
+                      <View
+                        style={{
+                          height: 4,
+                          width: `${Math.min(100, Math.max(0, progress))}%`,
+                          backgroundColor: progressColor || colors.primary,
+                        }}
+                      />
                     </View>
                   ) : null}
                   {activeFocused ? (

@@ -32,6 +32,7 @@ import {TVFocusable, TVFocusGuide} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 
 import AppText from './ui/Text';
+import {RankNumber} from '../gamma/GammaHomeUI';
 import {beginUIInteraction, endUIInteraction} from '../lib/performance/idleWork';
 
 const SKELETON_CARD_SPAN = 136;
@@ -55,8 +56,11 @@ const SliderPosterItem = memo(
     onPressItem,
     onPreviewStart,
     onPreviewRelease,
+    rank,
   }: {
     item: Post;
+    /** GammaTV Top 10: the big number drawn beside the poster. */
+    rank?: number;
     sourceTag?: string;
     enableHoldPreview: boolean;
     onPressItem: (item: Post) => void;
@@ -106,19 +110,31 @@ const SliderPosterItem = memo(
       [onPressItem, item],
     );
 
-    return (
+    const card = (
       <MediaPosterCard
         title={item.title}
         poster={item.image}
         width={cardWidth}
         aspectRatio={item.aspectRatio}
-        borderRadius={item.borderRadius}
+        borderRadius={item.borderRadius ?? 14}
         cornerTag={item.cornerTag || item.tag}
         sourceTag={sourceTag}
         onPress={handlePress}
         onLongPress={preview ? handleLongPress : undefined}
         onTouchRelease={preview ? handleTouchRelease : undefined}
       />
+    );
+    if (!rank) {
+      return card;
+    }
+    const posterHeight = Math.round(cardWidth / ratio);
+    return (
+      <View style={{flexDirection: 'row', alignItems: 'flex-start', overflow: 'visible'}}>
+        <View style={{marginTop: 6, marginRight: -Math.round(cardWidth * 0.12), zIndex: 0}}>
+          <RankNumber rank={rank} height={posterHeight} />
+        </View>
+        <View style={{zIndex: 1}}>{card}</View>
+      </View>
     );
   },
 );
@@ -136,6 +152,7 @@ const Slider = ({
   enableHoldPreview = false,
   showSeeAll = true,
   sourceNames,
+  rankRow = false,
 }: {
   isLoading: boolean;
   title: string;
@@ -151,6 +168,8 @@ const Slider = ({
   showSeeAll?: boolean;
   /** GammaTV: provider value to display name, to tag each poster with its source. */
   sourceNames?: Record<string, string>;
+  /** GammaTV premium home: show the first ten as a numbered Top 10 row. */
+  rankRow?: boolean;
 }): React.ReactElement => {
   // Explicit row providers must not subscribe recycled/offscreen rows to the
   // global selection change before Home supplies their new data.
@@ -195,7 +214,10 @@ const Slider = ({
     });
     pendingOffset.current = undefined;
   }, []);
-  const uniquePosts = useMemo(() => deduplicatePosts(posts), [posts]);
+  const uniquePosts = useMemo(() => {
+    const unique = deduplicatePosts(posts);
+    return rankRow ? unique.slice(0, 10) : unique;
+  }, [posts, rankRow]);
   const {width: windowWidth} = useWindowDimensions();
   // Cards that fit on screen, plus one. The skeleton row clips overflow, so
   // more are never seen; the post row renders this many before measuring.
@@ -261,9 +283,10 @@ const Slider = ({
   }, []);
 
   const renderItem = useCallback(
-    ({item}: {item: Post}) => (
+    ({item, index}: {item: Post; index: number}) => (
       <SliderPosterItem
         item={item}
+        rank={rankRow ? index + 1 : undefined}
         sourceTag={
           sourceNames && item.provider ? sourceNames[item.provider] : undefined
         }
@@ -279,6 +302,7 @@ const Slider = ({
       handlePreviewStart,
       holdPreviewEnabled,
       sourceNames,
+      rankRow,
     ],
   );
 
@@ -311,7 +335,7 @@ const Slider = ({
             minWidth: 0,
           }}
           numberOfLines={1}>
-          {title}
+          {rankRow ? `Top 10 · ${title}` : title}
         </AppText>
         {showSeeAll && filter !== 'recent' && (
           <TVFocusable
@@ -323,7 +347,7 @@ const Slider = ({
             focusBorderColor={focusBorderColor}
             style={{
               alignItems: 'center',
-              backgroundColor: colors.surfaceContainerHigh,
+              backgroundColor: 'transparent',
               borderRadius: 18,
               flexShrink: 0,
               justifyContent: 'center',
