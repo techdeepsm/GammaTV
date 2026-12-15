@@ -169,6 +169,7 @@ allprojects {
       'AnimatedSplashPackage()',
       'EpisodeCheckPackage()',
       'TvCursorPackage()',
+      'GammaPhoneTypePackage()',
     ];
 
     for (const pkg of packagesToAdd) {

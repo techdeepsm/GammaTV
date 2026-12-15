@@ -123,6 +123,7 @@ import AppDialogHost from './components/AppDialogHost';
 import TitlePreviewHost from './components/TitlePreviewHost';
 import {RemoteVolumeToast} from './components/remote-player/RemoteVolumeToast';
 import useTitlePreviewStore from './lib/zustand/titlePreviewStore';
+import GammaScreensaver from './gamma/GammaScreensaver';
 import {
   getAnalytics,
   getCrashlytics,
@@ -310,6 +311,8 @@ const WatchListStack = createNativeStackNavigator<WatchListStackParamList>();
 const DownloadsStack = createNativeStackNavigator<DownloadsStackParamList>();
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
+const currentRouteName = () =>
+  navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined;
 let pendingVideo: VideoIntentPayload | undefined;
 const openVideoIntent = (payload: VideoIntentPayload): void => {
   if (!settingsStorage.isOpenVideosFromOtherAppsEnabled()) return;
@@ -831,6 +834,7 @@ function ThemedAppShell({
             <WafWebViewDialog />
             <RemoteVolumeToast />
             <TitlePreviewHost />
+            {isTV && <GammaScreensaver currentRoute={currentRouteName} />}
             {/* Isolated realm that runs untrusted provider code. Must stay
               mounted for the app lifetime: every provider call is dispatched
               into it. */}

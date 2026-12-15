@@ -15,13 +15,28 @@ export const HOME_LAYOUTS: readonly {value: HomeLayout; label: string; descripti
   {value: 'immersive', label: 'Immersive', description: 'Full-screen artwork that follows what you pick'},
 ];
 
+export type ScreensaverMinutes = 0 | 5 | 10 | 15;
+
+export const SCREENSAVER_CHOICES: readonly {value: string; label: string; description: string}[] = [
+  {value: '0', label: 'Off', description: 'Never show the screensaver'},
+  {value: '5', label: 'After 5 minutes', description: 'Starts when the TV sits idle on a menu'},
+  {value: '10', label: 'After 10 minutes', description: 'Starts when the TV sits idle on a menu'},
+  {value: '15', label: 'After 15 minutes', description: 'Starts when the TV sits idle on a menu'},
+];
+
 const KEYS = {
   heroStyle: 'gamma.heroStyle',
   posterSize: 'gamma.posterSize',
   focusGlow: 'gamma.focusGlow',
   universalHome: 'gamma.universalHome',
   homeLayout: 'gamma.homeLayout',
+  screensaverMinutes: 'gamma.screensaverMinutes',
 } as const;
+
+const readScreensaverMinutes = (): ScreensaverMinutes => {
+  const value = Number(mainStorage.getString(KEYS.screensaverMinutes) ?? '10');
+  return value === 0 || value === 5 || value === 15 ? value : 10;
+};
 
 export const POSTER_SCALE: Record<PosterSize, number> = {
   small: 1,
@@ -46,6 +61,9 @@ interface HomePreferences {
   /** Which home screen design to show, on phone and TV. */
   homeLayout: HomeLayout;
   setHomeLayout: (layout: HomeLayout) => void;
+  /** TV screensaver: minutes idle on a menu before it starts, 0 for off. */
+  screensaverMinutes: ScreensaverMinutes;
+  setScreensaverMinutes: (minutes: ScreensaverMinutes) => void;
   heroStyle: HeroStyle;
   posterSize: PosterSize;
   focusGlow: boolean;
@@ -62,6 +80,11 @@ const useGammaHomeStore = create<HomePreferences>(set => ({
   setHomeLayout: homeLayout => {
     mainStorage.setString(KEYS.homeLayout, homeLayout);
     set({homeLayout});
+  },
+  screensaverMinutes: readScreensaverMinutes(),
+  setScreensaverMinutes: screensaverMinutes => {
+    mainStorage.setString(KEYS.screensaverMinutes, String(screensaverMinutes));
+    set({screensaverMinutes});
   },
   heroStyle: readHeroStyle(),
   posterSize: readPosterSize(),

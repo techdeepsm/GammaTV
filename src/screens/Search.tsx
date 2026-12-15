@@ -21,6 +21,10 @@ import {useM3Colors} from '../theme/M3PaletteContext';
 import {TVFocusable, TVFocusGuide} from '../components/tv';
 import {isTV} from '../lib/tv';
 import {useFloatingTabBarInset} from '../components/navigation/FloatingTabBarInsetContext';
+import GammaPhoneTypePanel from '../gamma/GammaPhoneTypePanel';
+import {isPhoneTypingAvailable} from '../gamma/phoneTyping';
+import {startVoiceSearch} from '../gamma/voiceSearch';
+import {showAppDialog} from '../lib/zustand/appDialogStore';
 
 
 const MAX_VISIBLE_RESULTS = 15; // Limit number of animated items to prevent excessive callbacks
@@ -111,6 +115,7 @@ const Search = () => {
     MMKV.getArray<string>('searchHistory') || [],
   );
   const [searchResults, setSearchResults] = useState<OMDBResult[]>([]);
+  const [phonePanelOpen, setPhonePanelOpen] = useState(false);
   const searchFieldRef = useRef<SearchFieldRef>(null);
   const focusAfterTabResetRef = useRef(false);
   const focusAfterHistoryDeleteRef = useRef(false);
@@ -319,6 +324,37 @@ const Search = () => {
     [navigation],
   );
 
+  // GammaTV: voice search with the TV's own speech service.
+  const handleVoiceSearch = useCallback(async () => {
+    const result = await startVoiceSearch();
+    if (result.status === 'heard') {
+      const spoken = sanitizeSearchQuery(result.text);
+      setSearchText(spoken);
+      handleSearch(spoken);
+    } else if (result.status === 'unavailable') {
+      showAppDialog({
+        title: 'Voice search',
+        message: 'This TV has no voice input the app can use. You can type from your phone instead.',
+      });
+    }
+  }, [handleSearch]);
+
+  // GammaTV: letters typed on the phone go straight into the search box.
+  const handlePhoneText = useCallback((text: string) => {
+    suppressSuggestionsRef.current = false;
+    setSearchText(sanitizeSearchQuery(text));
+  }, []);
+
+  const handlePhoneSubmit = useCallback(
+    (text: string) => {
+      const query = sanitizeSearchQuery(text);
+      setPhonePanelOpen(false);
+      setSearchText(query);
+      handleSearch(query);
+    },
+    [handleSearch],
+  );
+
   // Memoized render function for search results
   const renderSearchResult = useCallback(
     ({item}: {item: OMDBResult}) => (
@@ -360,6 +396,25 @@ const Search = () => {
               onNodeHandle={setSearchFieldNode}
             />
           </View>
+          {isTV && (
+            <IconButton
+              icon="microphone"
+              label="Voice search"
+              onPress={handleVoiceSearch}
+              size={20}
+              nextFocusDown={firstItemNode}
+            />
+          )}
+          {isTV && isPhoneTypingAvailable() && (
+            <IconButton
+              icon="cellphone-text"
+              label="Type from your phone"
+              selected={phonePanelOpen}
+              onPress={() => setPhonePanelOpen(open => !open)}
+              size={20}
+              nextFocusDown={firstItemNode}
+            />
+          )}
           {isTV && searchText.length > 0 && (
             <IconButton
               icon="close"
@@ -440,6 +495,13 @@ const Search = () => {
           )}
         </View>
       </View>
+      {isTV && phonePanelOpen && (
+        <GammaPhoneTypePanel
+          onText={handlePhoneText}
+          onSubmit={handlePhoneSubmit}
+          onClose={() => setPhonePanelOpen(false)}
+        />
+      )}
     </ScreenSafeArea>
   );
 };
