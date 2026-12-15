@@ -31,7 +31,15 @@ import {
   shareLogs,
   clearLogs,
 } from '../../lib/logging/vegaLog';
-import {selectUpdate, type AppRelease} from '../../lib/services/appUpdateReleases';
+import {pickUpdateApk, selectUpdate, type AppRelease, type UpdateTarget} from '../../lib/services/appUpdateReleases';
+import {getEmbeddedAppExtra} from '../../lib/appBuildConfig';
+
+// GammaTV: which APK this app updates to, from how it was built. Builds made
+// before the TV flag was baked in fall back to the device type.
+const getUpdateTarget = (): UpdateTarget => {
+  const builtForTV = getEmbeddedAppExtra().isTV;
+  return (typeof builtForTV === 'boolean' ? builtForTV : isTV) ? 'tv' : 'mobile';
+};
 import {getAppName, getRepoUrl, getUpdateRepo} from '../../gamma/brand';
 import {
   checkForOtaUpdate,
@@ -272,16 +280,10 @@ export const checkForUpdate = async (
     const data = selectUpdate(releases, localVersion ?? '', beta, isTV);
     if (data) {
       Toast.show('New update available', Toast.SHORT);
-      // GammaTV: match "-tv-" or "-mobile-" so the "tv" in the app's name never
-      // makes a phone and a TV pick each other's APK.
-      const targetKeyword = isTV ? '-tv-' : '-mobile-';
-      const apkAssets = data.assets?.filter((asset: any) =>
-        asset.name?.endsWith('.apk') && asset.browser_download_url,
-      );
-      const apkAsset =
-        apkAssets?.find((asset: any) => asset.name.toLowerCase().includes(targetKeyword)) ??
-        apkAssets?.find((asset: any) => asset.name.toLowerCase().includes('universal')) ??
-        apkAssets?.[0];
+      // GammaTV: the TV app downloads only the TV file and the phone app only
+      // the phone file, decided by how this app was built.
+      const updateTarget = getUpdateTarget();
+      const apkAsset = pickUpdateApk(data.assets, updateTarget);
       const githubAction = {
         label: 'Open GitHub release',
         onPress: () => {
@@ -294,7 +296,7 @@ export const checkForUpdate = async (
       // offered when the release has no APK for this device.
       showAppDialog({
         title: 'Update available',
-        message: updateDialogMessage(data.body, data.tag_name),
+        message: updateDialogMessage(data.body, data.tag_name, updateTarget),
         messageFormat: 'markdown',
         actions: apkAsset
           ? [
@@ -511,7 +513,7 @@ const About = ({navigation}: any) => {
 
           <SettingsRow
             title="Version"
-            description={`${getAppName()} ${Application.nativeApplicationVersion || ''}`}
+            description={`${getAppName()} ${Application.nativeApplicationVersion || ''} · ${getUpdateTarget() === 'tv' ? 'TV version' : 'Phone version'}`}
             icon="information-outline"
             divider={isPlayStore}
             trailing={<View />}

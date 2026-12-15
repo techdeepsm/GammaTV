@@ -1,7 +1,4 @@
-**Five home layouts to choose from**
-- Pick your home in Settings > Appearance > Home layout, on phone and TV.
-- Spotlight: the tall featured banner with the rating and Watch now.
-- Carousel: big rounded cards over a soft blurred backdrop. Swipe or tap the side cards on a phone.
-- Minimal: a calm greeting, quick filters that jump to a row, and a small featured card.
-- Bento: the featured title in a big tile, with two more picks beside it.
-- Immersive: full-screen artwork. On TV it changes to match the poster you're on.
+**Updates go to the right device**
+- The TV app now downloads only the TV update, and the phone app only the phone update.
+- The update box says which version it's downloading.
+- About & updates shows whether you're on the TV version or the phone version.

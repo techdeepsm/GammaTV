@@ -77,3 +77,24 @@ export function selectUpdate(
   }
   return selected;
 }
+
+export type UpdateTarget = 'tv' | 'mobile';
+
+/**
+ * GammaTV: the APK for this build. The TV app takes only the "-tv-" file and
+ * the phone app only the "-mobile-" file, never the other one, because both
+ * share one package and the wrong file would replace the app.
+ */
+export function pickUpdateApk(
+  assets: AppRelease['assets'],
+  target: UpdateTarget,
+): {name: string; browser_download_url: string} | undefined {
+  const marker = target === 'tv' ? '-tv-' : '-mobile-';
+  return assets?.find(
+    asset =>
+      !!asset?.browser_download_url &&
+      typeof asset.name === 'string' &&
+      asset.name.toLowerCase().endsWith('.apk') &&
+      asset.name.toLowerCase().includes(marker),
+  );
+}

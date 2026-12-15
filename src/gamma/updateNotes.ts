@@ -23,9 +23,17 @@ export const whatsNew = (body?: string | null): string => {
 export const updateDialogMessage = (
   body: string | null | undefined,
   newVersion: string,
+  target?: 'tv' | 'mobile',
 ): string =>
   [
     `GammaTV ${newVersion.replace(/^v/i, 'v')} is ready to install.`,
+    ...(target
+      ? [
+          target === 'tv'
+            ? 'This is the TV app, so it downloads the TV version.'
+            : 'This is the phone app, so it downloads the phone version.',
+        ]
+      : []),
     '',
     "**What's new**",
     whatsNew(body),
