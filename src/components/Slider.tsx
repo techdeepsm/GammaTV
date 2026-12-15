@@ -28,6 +28,7 @@ import MediaPosterCard, {parseAspectRatio} from './MediaPosterCard';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import {isTV} from '../lib/tv/constants';
 import useGammaHomeStore, {POSTER_SCALE} from '../gamma/homePreferencesStore';
+import {noteFocusedPost} from '../gamma/focusedPostStore';
 import {TVFocusable, TVFocusGuide} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 
@@ -109,6 +110,8 @@ const SliderPosterItem = memo(
       () => onPressItem(item),
       [onPressItem, item],
     );
+    // GammaTV Immersive home: the backdrop follows the focused poster.
+    const handleFocus = useCallback(() => noteFocusedPost(item), [item]);
 
     const card = (
       <MediaPosterCard
@@ -120,6 +123,7 @@ const SliderPosterItem = memo(
         cornerTag={item.cornerTag || item.tag}
         sourceTag={sourceTag}
         onPress={handlePress}
+        onFocus={isTV ? handleFocus : undefined}
         onLongPress={preview ? handleLongPress : undefined}
         onTouchRelease={preview ? handleTouchRelease : undefined}
       />

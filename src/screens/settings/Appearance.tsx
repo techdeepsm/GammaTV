@@ -19,6 +19,7 @@ import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
 import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferencesStore';
 import GammaHomeSettingsSection from '../../gamma/GammaHomeSettingsSection';
+import GammaHomeLayoutSection from '../../gamma/GammaHomeLayoutSection';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'Appearance'>;
 
@@ -125,6 +126,7 @@ const Appearance = ({navigation}: Props) => {
         </View>
         <AppearancePreference />
         {/* GammaTV: featured banner, poster size and focus effects. */}
+        <GammaHomeLayoutSection />
         {isTV && <GammaHomeSettingsSection />}
         <SettingsSection title="Navigation">
           {!isTV && (

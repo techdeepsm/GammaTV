@@ -57,6 +57,10 @@ import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferenc
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
 import useGammaHomeStore, {cinematicHeroHeight} from '../../gamma/homePreferencesStore';
 import {useUniversalHomeData} from '../../gamma/universalHome';
+import {GammaImmersiveBackdrop, gammaLayoutHeroHeight} from '../../gamma/GammaHeroLayouts';
+import useGammaFocusedPostStore from '../../gamma/focusedPostStore';
+import {resolveThemeBackground} from '../../theme/backgrounds';
+import useThemeStore from '../../lib/zustand/themeStore';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Home'>;
 
@@ -117,9 +121,20 @@ const Home = ({}: Props) => {
   const [heroVisible, setHeroVisible] = useState(true);
   // GammaTV: the cinematic TV hero is taller than the phone hero.
   const gammaHeroStyle = useGammaHomeStore(state => state.heroStyle);
-  const {height: windowHeight} = useWindowDimensions();
+  const homeLayout = useGammaHomeStore(state => state.homeLayout);
+  const {height: windowHeight, width: windowWidth} = useWindowDimensions();
   const heroHeight =
-    isTV && gammaHeroStyle === 'cinematic' ? cinematicHeroHeight(windowHeight) : HERO_HEIGHT;
+    homeLayout === 'spotlight'
+      ? isTV && gammaHeroStyle === 'cinematic'
+        ? cinematicHeroHeight(windowHeight)
+        : HERO_HEIGHT
+      : gammaLayoutHeroHeight(homeLayout, windowWidth, windowHeight, top) ?? HERO_HEIGHT;
+  const listRef = React.useRef<any>(null);
+  const backgroundStyle = useThemeStore(state => state.backgroundStyle);
+  const immersiveFade = useMemo(() => {
+    const stops = resolveThemeBackground(backgroundStyle, lightSurface ? 'light' : 'dark').gradientColors;
+    return stops?.[stops.length - 1] ?? colors.background;
+  }, [backgroundStyle, lightSurface, colors.background]);
   const showContinueWatching = useNavigationPreferencesStore(
     state => state.showContinueWatching,
   );
@@ -252,6 +267,10 @@ const Home = ({}: Props) => {
     setStatusBarScrimVisible(offsetY > 12);
     setIsAtTop(offsetY <= 0);
     setHeroVisible(offsetY < heroHeight);
+    // GammaTV Immersive: back at the top, the backdrop shows the featured title.
+    if (offsetY <= 4 && useGammaFocusedPostStore.getState().post) {
+      useGammaFocusedPostStore.getState().setPost(null);
+    }
   }, [pinned, underlap, overscrollPull, heroHeight]);
 
   // Heroes are kept per provider, so a refetch does not pick new ones.
@@ -395,6 +414,20 @@ const Home = ({}: Props) => {
     [providerValue, allMode, sourceNames, rankRowKey],
   );
 
+  // GammaTV Minimal home: quick filters that jump to a row.
+  const rowChips = useMemo(
+    () =>
+      homeLayout === 'minimal'
+        ? staged.rows
+            .map((row, index) => ({title: row.title, index}))
+            .filter(chip => !!chip.title)
+        : undefined,
+    [homeLayout, staged.rows],
+  );
+  const pickRow = useCallback((index: number) => {
+    listRef.current?.scrollToIndex?.({index, animated: true, viewOffset: isTV ? 40 : 90});
+  }, []);
+
   const openDrawer = useCallback(() => {
     if (!isTV && disableDrawer) {
       return;
@@ -517,7 +550,9 @@ const Home = ({}: Props) => {
               </Animated.View>
             )}
 
+            {homeLayout === 'immersive' && <GammaImmersiveBackdrop fadeColor={immersiveFade} />}
             <FlashList
+              ref={listRef}
               contentInsetAdjustmentBehavior="never"
               scrollEnabled={!holdPreviewActive}
               data={staged.rows}
@@ -550,6 +585,8 @@ const Home = ({}: Props) => {
               ListHeaderComponent={
                 <>
                   <HeroOptimized
+                    rowChips={rowChips}
+                    onPickRow={pickRow}
                     externalControls={pinned}
                     isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
                     isVisible={heroVisible && !searchOpen}

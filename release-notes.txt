@@ -1,11 +1,7 @@
-**New premium home**
-- A new home screen for phone and TV, made for GammaTV.
-- GammaTV logo at the top, with a provider button and search. TV also shows the time.
-- Featured banner: a taller picture, the rating in gold, a white Watch now button and a My list button.
-- Continue watching: wide cards with a play badge, a progress bar and the time left.
-- The first row is now a numbered Top 10.
-
-**Updates**
-- Updates download and install inside the app.
-- The update box lists what's new in each version.
-- The GitHub star button now points to GammaTV.
+**Five home layouts to choose from**
+- Pick your home in Settings > Appearance > Home layout, on phone and TV.
+- Spotlight: the tall featured banner with the rating and Watch now.
+- Carousel: big rounded cards over a soft blurred backdrop. Swipe or tap the side cards on a phone.
+- Minimal: a calm greeting, quick filters that jump to a row, and a small featured card.
+- Bento: the featured title in a big tile, with two more picks beside it.
+- Immersive: full-screen artwork. On TV it changes to match the poster you're on.

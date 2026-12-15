@@ -5,12 +5,22 @@ import {gammaStorage as mainStorage} from './storage';
 
 export type HeroStyle = 'cinematic' | 'classic';
 export type PosterSize = 'small' | 'medium' | 'large';
+export type HomeLayout = 'spotlight' | 'carousel' | 'minimal' | 'bento' | 'immersive';
+
+export const HOME_LAYOUTS: readonly {value: HomeLayout; label: string; description: string}[] = [
+  {value: 'spotlight', label: 'Spotlight', description: 'A tall featured banner with the title, rating and Watch now'},
+  {value: 'carousel', label: 'Carousel', description: 'Big rounded cards over a soft blurred backdrop'},
+  {value: 'minimal', label: 'Minimal', description: 'A calm greeting, quick filters and a small featured card'},
+  {value: 'bento', label: 'Bento', description: 'Featured picks laid out as a grid of tiles'},
+  {value: 'immersive', label: 'Immersive', description: 'Full-screen artwork that follows what you pick'},
+];
 
 const KEYS = {
   heroStyle: 'gamma.heroStyle',
   posterSize: 'gamma.posterSize',
   focusGlow: 'gamma.focusGlow',
   universalHome: 'gamma.universalHome',
+  homeLayout: 'gamma.homeLayout',
 } as const;
 
 export const POSTER_SCALE: Record<PosterSize, number> = {
@@ -27,7 +37,15 @@ const readPosterSize = (): PosterSize => {
   return value === 'small' || value === 'large' ? value : 'medium';
 };
 
+const readHomeLayout = (): HomeLayout => {
+  const value = mainStorage.getString(KEYS.homeLayout);
+  return HOME_LAYOUTS.some(item => item.value === value) ? (value as HomeLayout) : 'spotlight';
+};
+
 interface HomePreferences {
+  /** Which home screen design to show, on phone and TV. */
+  homeLayout: HomeLayout;
+  setHomeLayout: (layout: HomeLayout) => void;
   heroStyle: HeroStyle;
   posterSize: PosterSize;
   focusGlow: boolean;
@@ -40,6 +58,11 @@ interface HomePreferences {
 }
 
 const useGammaHomeStore = create<HomePreferences>(set => ({
+  homeLayout: readHomeLayout(),
+  setHomeLayout: homeLayout => {
+    mainStorage.setString(KEYS.homeLayout, homeLayout);
+    set({homeLayout});
+  },
   heroStyle: readHeroStyle(),
   posterSize: readPosterSize(),
   focusGlow: mainStorage.getBool(KEYS.focusGlow, true),
