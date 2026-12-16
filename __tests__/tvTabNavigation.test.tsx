@@ -72,6 +72,13 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({top: 0, right: 0, bottom: 0, left: 0}),
 }));
 
+jest.mock('../src/gamma/GammaHomeUI', () => ({
+  GLASS: {},
+  GAMMA_INK: '#000000',
+  GammaClock: () => null,
+  GammaWordmark: () => null,
+}));
+
 import StreamingTabBar from '../src/components/navigation/StreamingTabBar';
 
 const FIVE_ROUTES = [
@@ -110,10 +117,18 @@ describe('TV Tab Navigation', () => {
     mockEmit.mockClear();
   });
 
-  it('navigates to the root screen of SettingsStack when clicking Settings from Home on TV', () => {
+  it('shows no menu bar on Home, where the banner holds the menu', () => {
     let tree!: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(<StreamingTabBar {...makeProps(0)} />);
+    });
+    expect(tree.toJSON()).toBeNull();
+  });
+
+  it('navigates to the root screen of SettingsStack when clicking Settings from Search on TV', () => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<StreamingTabBar {...makeProps(1)} />);
     });
 
     const buttons = tree.root.findAllByType('TVFocusable' as any);

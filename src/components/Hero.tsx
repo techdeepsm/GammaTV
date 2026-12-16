@@ -16,9 +16,11 @@ import React, {
 import {
   useWindowDimensions,
   AppState,
+  DeviceEventEmitter,
   Image,
   Platform,
   Pressable,
+  UIManager,
   View,
   findNodeHandle,
 } from 'react-native';
@@ -44,6 +46,13 @@ import {useBrowsingProvider} from '../lib/hooks/useVisibleProviders';
 import useHeroStore from '../lib/zustand/herostore';
 import useWatchListStore, {type WatchList} from '../lib/zustand/watchListStore';
 import useNavigationPreferencesStore from '../lib/zustand/navigationPreferencesStore';
+import {
+  GAMMA_TV_FOCUS_TOP,
+  GammaTVNavPills,
+  gammaTVTabs,
+  type GammaTVTab,
+} from '../gamma/GammaTVNav';
+import {wideBackdropFor} from '../gamma/wideBackdrop';
 import LibraryCollectionDialog from './library/LibraryCollectionDialog';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import {isLightHex, mixHex} from '../theme/seeds';
@@ -345,6 +354,39 @@ const Hero = memo(
     );
     const navigation =
       useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
+    const hideDownloadsTab = useNavigationPreferencesStore(
+      state => state.hideDownloadsTab,
+    );
+    const tvTabs = useMemo(
+      () => gammaTVTabs(hideDownloadsTab),
+      [hideDownloadsTab],
+    );
+    const [tvNavNode, setTvNavNode] = useState<number | null>(null);
+    const openTVTab = useCallback(
+      (tab: GammaTVTab) => {
+        if (tab === 'HomeStack') return;
+        const roots: Record<GammaTVTab, string> = {
+          HomeStack: 'Home',
+          SearchStack: 'Search',
+          WatchListStack: 'WatchList',
+          DownloadsStack: 'Downloads',
+          SettingsStack: 'Settings',
+        };
+        (navigation as any).navigate(tab, {screen: roots[tab]});
+      },
+      [navigation],
+    );
+    // Back on a scrolled TV home returns to the top; focus comes back here.
+    useEffect(() => {
+      if (!isTV) return;
+      const sub = DeviceEventEmitter.addListener(GAMMA_TV_FOCUS_TOP, () => {
+        const target = watchNowNode ?? tvNavNode;
+        if (target) {
+          UIManager.dispatchViewManagerCommand(target, 'requestTVFocus', []);
+        }
+      });
+      return () => sub.remove();
+    }, [tvNavNode, watchNowNode]);
 
     // Horizontal swipe changes the hero. The artwork follows the finger a
     // little, then springs back while the next hero fades in.
@@ -428,16 +470,22 @@ const Hero = memo(
       }
     };
 
+    // GammaTV on TV: when the provider gives only a poster, try the title's
+    // wide picture from its IMDb id, so the banner fills the screen.
+    const wideBackdrop = isTV ? wideBackdropFor(heroData) : '';
     const imageSource = useMemo(
       () => ({
         uri:
           heroData?.background ||
+          (wideBackdrop && failedImageUri !== wideBackdrop
+            ? wideBackdrop
+            : '') ||
           heroData?.image ||
           heroData?.poster ||
           hero?.image ||
           '',
       }),
-      [hero?.image, heroData],
+      [hero?.image, heroData, wideBackdrop, failedImageUri],
     );
     const imageUri = imageSource.uri;
     // Posters and small images are shown blurred instead of stretched sharp.
@@ -482,7 +530,12 @@ const Hero = memo(
       cinematic ? viewportWidth * 0.36 : viewportWidth - 48,
       Math.max(0, heroHeight - posterTop - posterBottom),
     );
+    // GammaTV cinematic: a poster with no wide picture fills the right side
+    // of the banner instead of standing in it as a small card.
+    const cinematicPanel =
+      cinematic && posterLike && artworkReady && failedImageUri !== imageUri;
     const showPoster =
+      !cinematicPanel &&
       posterLike &&
       failedImageUri !== imageUri &&
       contentHeight > 0 &&
@@ -596,6 +649,18 @@ const Hero = memo(
     const topBarChildren = (
       <>
         <GammaWordmark size={isTV ? 20 : 18} />
+        {isTV ? (
+          // The section menu, as in the approved TV home: it sits in the
+          // banner and scrolls away with it, so it never stays on screen.
+          <GammaTVNavPills
+            tabs={tvTabs}
+            active="HomeStack"
+            onSelect={openTVTab}
+            nextFocusDown={watchNowNode}
+            onActiveHandle={setTvNavNode}
+            preferActive={!isDrawerOpen && !showMenuButton}
+          />
+        ) : null}
         <View
           style={{
             alignItems: 'center',
@@ -624,18 +689,20 @@ const Hero = memo(
               onPress={onOpenDrawer}
             />
           ) : null}
-          <GlassPill
-            ref={searchRef}
-            onLayout={updateSearchNode}
-            icon="magnify"
-            accessibilityLabel={`Search in ${provider.display_name}`}
-            hasTVPreferredFocus={isTV && !isDrawerOpen && !showMenuButton}
-            nextFocusLeft={effectiveHamburgerNode ?? undefined}
-            nextFocusRight={searchNode ?? undefined}
-            nextFocusDown={watchNowNode ?? undefined}
-            nextFocusUp={searchNode ?? undefined}
-            onPress={() => setSearchActive(true)}
-          />
+          {isTV ? null : (
+            // On TV the menu's Search takes this place.
+            <GlassPill
+              ref={searchRef}
+              onLayout={updateSearchNode}
+              icon="magnify"
+              accessibilityLabel={`Search in ${provider.display_name}`}
+              nextFocusLeft={effectiveHamburgerNode ?? undefined}
+              nextFocusRight={searchNode ?? undefined}
+              nextFocusDown={watchNowNode ?? undefined}
+              nextFocusUp={searchNode ?? undefined}
+              onPress={() => setSearchActive(true)}
+            />
+          )}
           {isTV ? (
             <GammaClock active={isVisible && isFocused && appActive} />
           ) : null}
@@ -828,6 +895,36 @@ const Hero = memo(
             )}
           </Animated.View>
 
+          {cinematicPanel ? (
+            <Animated.View
+              key={`panel-${imageUri}`}
+              entering={FadeIn.duration(450)}
+              pointerEvents="none"
+              style={[
+                {
+                  bottom: 0,
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                  width: viewportWidth * 0.58,
+                },
+                dragStyle,
+              ]}>
+              <Image
+                source={imageSource}
+                resizeMode="cover"
+                resizeMethod="resize"
+                style={{height: '100%', width: '100%'}}
+              />
+              <LinearGradient
+                start={{x: 0, y: 0}}
+                end={{x: 1, y: 0}}
+                colors={['rgba(0,0,0,0.9)', 'rgba(0,0,0,0)']}
+                locations={[0, 0.35]}
+                style={{position: 'absolute', inset: 0}}
+              />
+            </Animated.View>
+          ) : null}
           <LinearGradient
             colors={gradientColors}
             locations={gradientLocations}
@@ -888,10 +985,10 @@ const Hero = memo(
                 alignItems: 'center',
                 flexDirection: 'row',
                 justifyContent: 'space-between',
-                left: isTV ? 56 : 16,
+                left: isTV ? 40 : 16,
                 position: 'absolute',
-                right: isTV ? 56 : 16,
-                top: insets.top + (isTV ? 24 : 10),
+                right: isTV ? 40 : 16,
+                top: insets.top + (isTV ? 22 : 10),
                 zIndex: 30,
               }}>
               {topBarChildren}

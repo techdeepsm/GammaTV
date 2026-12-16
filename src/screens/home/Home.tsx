@@ -7,6 +7,7 @@ import {
 } from '../../lib/performance/idleWork';
 import {
   ActivityIndicator,
+  BackHandler,
   Image,
   Modal,
   Platform,
@@ -54,6 +55,7 @@ import ContinueWatching from '../../components/ContinueWatching';
 import StatusBarScrim from '../../components/ui/StatusBarScrim';
 import {isTV} from '../../lib/tv/constants';
 import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferencesStore';
+import {requestGammaTVTopFocus} from '../../gamma/GammaTVNav';
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
 import useGammaHomeStore, {cinematicHeroHeight} from '../../gamma/homePreferencesStore';
 import {useUniversalHomeData} from '../../gamma/universalHome';
@@ -272,6 +274,21 @@ const Home = ({}: Props) => {
       useGammaFocusedPostStore.getState().setPost(null);
     }
   }, [pinned, underlap, overscrollPull, heroHeight]);
+
+  // GammaTV on TV: the menu scrolls away with the banner, so Back on a
+  // scrolled home goes up to the banner first. Back at the top works as before.
+  useFocusEffect(
+    useCallback(() => {
+      if (!isTV) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (isAtTop || isDrawerOpen || searchOpen) return false;
+        listRef.current?.scrollToOffset?.({offset: 0, animated: true});
+        setTimeout(requestGammaTVTopFocus, 250);
+        return true;
+      });
+      return () => sub.remove();
+    }, [isAtTop, isDrawerOpen, searchOpen]),
+  );
 
   // Heroes are kept per provider, so a refetch does not pick new ones.
   const heroPosts = useMemo(() => {

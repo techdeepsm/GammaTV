@@ -1,4 +1,5 @@
-**New on TV**
-- Type from your phone: open the phone button on the search page and scan the code with your phone. Each letter you type there shows up on the TV. Your phone and TV need to be on the same Wi-Fi.
-- Voice search: press the mic button on the search page and say a title, an actor or a genre.
-- Ambient screensaver: after the TV sits idle on a menu, backdrops from Continue watching and My list fade by with a large clock. It never starts during playback. Change it in Settings > Appearance > Screensaver.
+**TV home now matches the Spotlight design**
+- The side menu is gone. Home, Search, My list, Downloads and Settings now sit as glass buttons in the top bar.
+- On Home the menu is part of the banner, so it scrolls away when you move down to the rows. Press Back to jump to the top again.
+- Title pages and the player show no menu at all.
+- The banner now shows a wide picture across the screen. When a title only has a poster, the poster fills the right side of the banner.

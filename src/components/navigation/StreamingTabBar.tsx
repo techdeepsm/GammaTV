@@ -19,6 +19,11 @@ import {isTabRouteOnSubpage, TAB_ROOT_SCREENS} from './FloatingTabBarInsetContex
 import {GlassTabBar, type GlassTabItem} from './GlassTabBar';
 import {isTV} from '../../lib/tv/constants';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
+import type {GammaTVTab} from '../../gamma/GammaTVNav';
+
+// GammaTV: the TV top bar loads only on TV.
+const GammaTVTopBar: typeof import('../../gamma/GammaTVNav').GammaTVTopBar =
+  isTV ? require('../../gamma/GammaTVNav').GammaTVTopBar : () => null;
 
 const TAB_ICONS: Record<string, AnimatedTabIconName> = {
   HomeStack: 'home',
@@ -307,6 +312,8 @@ const StreamingTabBar = ({
     [],
   );
 
+  const railFocusHandle = useRailFocusHandle();
+
   const glassItems: GlassTabItem[] = React.useMemo(
     () =>
       state.routes.map(route => {
@@ -320,6 +327,33 @@ const StreamingTabBar = ({
       }),
     [descriptors, state.routes],
   );
+
+  // GammaTV: on TV the sections live in a slim top bar, not a side rail.
+  // Home draws the same menu inside its banner, and title pages, the player
+  // and other subpages show no menu at all.
+  if (isTV) {
+    const activeRoute = state.routes[state.index];
+    const onSubpage =
+      activeSubpage ?? isTabRouteOnSubpage(activeRoute);
+    if (!activeRoute || activeRoute.name === 'HomeStack' || onSubpage) {
+      return null;
+    }
+    const tabs = state.routes.map(route => route.name as GammaTVTab);
+    return (
+      <GammaTVTopBar
+        tabs={tabs}
+        active={activeRoute.name}
+        nextFocusDown={railFocusHandle}
+        left={insets.left}
+        right={insets.right}
+        top={insets.top}
+        onSelect={tab => {
+          const index = state.routes.findIndex(route => route.name === tab);
+          if (index >= 0) activateTab(index);
+        }}
+      />
+    );
+  }
 
   if (glass) {
     const activeRoute = state.routes[state.index];

@@ -681,7 +681,12 @@ function TabStack() {
           ? ('none' as const)
           : ('fade' as const),
       popToTopOnBlur: isTV ? true : false,
-      tabBarPosition: isLargeScreen ? ('left' as const) : ('bottom' as const),
+      // GammaTV: on TV the section menu is a top bar (see StreamingTabBar).
+      tabBarPosition: isTV
+        ? ('top' as const)
+        : isLargeScreen
+          ? ('left' as const)
+          : ('bottom' as const),
       headerShown: false,
       freezeOnBlur: Platform.OS !== 'ios',
       tabBarHideOnKeyboard: true,
